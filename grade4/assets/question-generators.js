@@ -1972,3 +1972,46 @@ export function interpretRemainder(opts = {}) {
   const choices = shuffleArray([answer, ...wrong.map(String)]);
   return { question, options: choices, correct: choices.indexOf(answer), explanation };
 }
+
+/* ==========================================================
+   Basic division facts (HW 12.1 "Basic Division Facts" worksheet)
+   ========================================================== */
+
+/**
+ * Basic division facts and 2-digit ÷ 1-digit with no remainder.
+ * "fact": divisor 2–12, quotient 2–12 (e.g. 108 ÷ 12, 77 ÷ 11).
+ * "twoDigit": 2-digit dividend ÷ 1-digit divisor, quotient ≥ 11
+ * (e.g. 95 ÷ 5, 78 ÷ 3). The typed answer is the quotient.
+ */
+export function basicDivisionFacts(opts = {}) {
+  const mc = opts.multipleChoice !== false;
+  let divisor, quotient, kind;
+  if (Math.random() < 0.6) {
+    kind = "fact"; divisor = randInt(2, 12); quotient = randInt(2, 12);
+  } else {
+    kind = "twoDigit"; divisor = randInt(2, 9);
+    quotient = randInt(11, Math.floor(99 / divisor));
+  }
+  const dividend = divisor * quotient;
+  const question = `Find the quotient: ${dividend} ÷ ${divisor}.`;
+  let explanation;
+  if (kind === "fact") {
+    explanation = `Think of the multiplication fact: ${divisor} × ${quotient} = ${dividend}, so ${dividend} ÷ ${divisor} = ${quotient}.`;
+  } else {
+    const tens = Math.floor(dividend / 10);
+    const tensQ = Math.floor(tens / divisor);
+    const rem = tens - tensQ * divisor;
+    const next = rem * 10 + (dividend % 10);
+    explanation = `Long division: ${tens} ÷ ${divisor} = ${tensQ}, ${tensQ} × ${divisor} = ${tensQ * divisor}, ` +
+      `${tens} − ${tensQ * divisor} = ${rem}. Bring down the ${dividend % 10} → ${next}. ` +
+      `${next} ÷ ${divisor} = ${next / divisor}. So ${dividend} ÷ ${divisor} = ${quotient}. Check: ${quotient} × ${divisor} = ${dividend}.`;
+  }
+  const answer = String(quotient);
+  if (!mc) return { question, answer, explanation };
+  const wrong = [];
+  for (const w of [quotient + 1, quotient - 1, quotient + 2, quotient - 2, quotient * 10]) {
+    if (w > 0 && w !== quotient && !wrong.includes(w) && wrong.length < 3) wrong.push(w);
+  }
+  const choices = shuffleArray([answer, ...wrong.map(String)]);
+  return { question, options: choices, correct: choices.indexOf(answer), explanation };
+}

@@ -19,6 +19,10 @@
    Daily Review (which expressions equal 43; hours to earn $432).
    Long division (Homework 11-16 ALL): 3-digit ÷ 1-digit with no
    remainders, using divide, multiply, subtract, bring down.
+   Basic Division Facts (HW 12.1, 12/1 download): division facts
+   through 12 (108 ÷ 12, 77 ÷ 11) and 2-digit ÷ 1-digit long
+   division with no remainder (95 ÷ 5, 78 ÷ 3). Adds generator
+   basicDivisionFacts.
    Growing chapter for enVision Topic 5. Later Topic 5 lessons
    extend this chapter.
    Adds generators divideWholeNumbers, divisionVocab,
@@ -174,6 +178,20 @@ export const chapter = {
           • Bring down the 6 → <strong>56</strong>. 56 ÷ 8 = <strong>7</strong>. 7 × 8 = 56. 56 − 56 = 0.<br>
           • So 456 ÷ 8 = <strong>57</strong>. Check: 57 × 8 = 456. ✅<br>
           <strong>576 ÷ 6:</strong> 57 ÷ 6 = 9 (54, 3 left) → bring down 6 → 36 ÷ 6 = 6 → <strong>96</strong>.
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <span class="sg-label">Basic division facts (HW 12.1) ⚡</span>
+        <div class="sg-def" style="background:#FFF8E1;">
+          <strong>Find the quotient</strong> by thinking of the multiplication fact.<br>
+          • 64 ÷ 8 → 8 × <strong>8</strong> = 64 → <strong>8</strong><br>
+          • 108 ÷ 12 → 12 × <strong>9</strong> = 108 → <strong>9</strong><br>
+          • 77 ÷ 11 → 11 × <strong>7</strong> = 77 → <strong>7</strong><br>
+          • 120 ÷ 10 → 10 × <strong>12</strong> = 120 → <strong>12</strong><br>
+          <strong>Bigger 2-digit numbers</strong> (no remainder): use long division.<br>
+          • <strong>95 ÷ 5:</strong> 9 ÷ 5 = 1 (5, 4 left) → bring down 5 → 45 ÷ 5 = 9 → <strong>19</strong>. Check: 19 × 5 = 95. ✅<br>
+          • <strong>78 ÷ 3:</strong> 7 ÷ 3 = 2 (6, 1 left) → bring down 8 → 18 ÷ 3 = 6 → <strong>26</strong>. Check: 26 × 3 = 78. ✅
         </div>
       </div>
     </div>
@@ -744,6 +762,62 @@ export const chapter = {
       ],
       correct: 0,
       explanation: "Divide, multiply, subtract, bring down, and repeat until there are no more digits."
+    },
+
+    // --- Basic division facts (HW 12.1) ---
+    {
+      question: "Find the quotient: 108 ÷ 12.",
+      options: ["9", "8", "10", "96"],
+      correct: 0,
+      explanation: "12 × 9 = 108, so 108 ÷ 12 = 9."
+    },
+    {
+      question: "Find the quotient: 77 ÷ 11.",
+      options: ["7", "6", "8", "11"],
+      correct: 0,
+      explanation: "11 × 7 = 77, so 77 ÷ 11 = 7."
+    },
+    {
+      question: "Find the quotient: 120 ÷ 10.",
+      options: ["12", "11", "10", "120"],
+      correct: 0,
+      explanation: "10 × 12 = 120, so 120 ÷ 10 = 12."
+    },
+    {
+      question: "Find the quotient: 63 ÷ 9.",
+      options: ["7", "6", "8", "9"],
+      correct: 0,
+      explanation: "9 × 7 = 63, so 63 ÷ 9 = 7."
+    },
+    {
+      question: "Find the quotient: 56 ÷ 7.",
+      options: ["8", "7", "9", "6"],
+      correct: 0,
+      explanation: "7 × 8 = 56, so 56 ÷ 7 = 8."
+    },
+    {
+      question: "Find the quotient: 95 ÷ 5.",
+      options: ["19", "18", "21", "17"],
+      correct: 0,
+      explanation: "9 ÷ 5 = 1 (5, 4 left). Bring down 5 → 45 ÷ 5 = 9. So 19. Check: 19 × 5 = 95."
+    },
+    {
+      question: "Find the quotient: 78 ÷ 3.",
+      options: ["26", "24", "36", "16"],
+      correct: 0,
+      explanation: "7 ÷ 3 = 2 (6, 1 left). Bring down 8 → 18 ÷ 3 = 6. So 26. Check: 26 × 3 = 78."
+    },
+    {
+      question: "Find the quotient: 36 ÷ 2.",
+      options: ["18", "16", "17", "13"],
+      correct: 0,
+      explanation: "3 ÷ 2 = 1 (2, 1 left). Bring down 6 → 16 ÷ 2 = 8. So 18. Check: 18 × 2 = 36."
+    },
+    {
+      question: "Which multiplication fact helps you find 48 ÷ 4?",
+      options: ["4 × 12 = 48", "4 × 8 = 32", "6 × 8 = 48", "4 × 48 = 192"],
+      correct: 0,
+      explanation: "48 ÷ 4 asks: 4 times what is 48? 4 × 12 = 48, so 48 ÷ 4 = 12."
     }
   ],
 
@@ -814,6 +888,14 @@ export const chapter = {
       args: {},
       remember: "Divide, multiply, subtract, bring down. If the first digit is smaller than the divisor, start with the first two digits. Check by multiplying.",
       workedExample: "456 ÷ 8\n45 ÷ 8 = 5, 5 × 8 = 40, 45 − 40 = 5\nBring down 6 → 56\n56 ÷ 8 = 7\n→ 57"
+    },
+    {
+      key: "basic-division-facts",
+      label: "Basic division facts (HW 12.1)",
+      generator: "basicDivisionFacts",
+      args: {},
+      remember: "Think of the multiplication fact: divisor × ? = dividend. For a bigger 2-digit number, use long division and check by multiplying.",
+      workedExample: "108 ÷ 12\n12 × 9 = 108\n→ 9\n\n95 ÷ 5\n9 ÷ 5 = 1, 4 left\n45 ÷ 5 = 9\n→ 19"
     }
   ]
 };
