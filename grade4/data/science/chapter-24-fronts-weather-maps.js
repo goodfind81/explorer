@@ -11,6 +11,9 @@
    front symbols and colors, stationary fronts, H and L, wind,
    the Monday weather maps and the hurricane symbol, and how
    meteorologists forecast).
+   Day 17 (12/3): H usually means clear, sunny weather and L usually
+   means clouds, rain or snow; the rising-air (L, wet) / sinking-air
+   (H, dry) diagram; and the Create-a-Weather-Map assignment.
    Chapter 22 already covers the basic air mass / front
    definitions and the triangle / half-circle symbols; this
    chapter goes deeper. Weather Maps HW due 12/8; Atmosphere
@@ -111,6 +114,30 @@ export const chapter = {
           • A city deep inside the <strong>warm air mass</strong> has nice, warm weather. A city deep inside the <strong>cold air mass</strong> is coldest.<br>
           • To guess the weather <strong>in a few days</strong>, look at which way the triangles or bumps point. The front is moving that way, so the cities in its path get the stormy weather next.<br>
           • Answering article questions? Use <strong>RACE</strong>: <strong>R</strong>estate the question, <strong>A</strong>nswer it, <strong>C</strong>ite evidence from the text, <strong>E</strong>xplain in your own words, in complete sentences.
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <span class="sg-label">H = sunny, L = stormy ☀️🌧️</span>
+        <div class="sg-def" style="background:#E3F2FD; border-left-color: var(--primary-blue);">
+          A quick way to read the letters on a weather map (day 17):<br>
+          • <strong>High pressure, H</strong> usually means <strong>clear skies</strong> and <strong>nice, sunny weather</strong>.<br>
+          • <strong>Low pressure, L</strong> usually means <strong>cloudy skies</strong>, <strong>rain</strong>, and <strong>snow</strong> if temperatures are cold enough.<br>
+          • The class diagram showed why: at the <strong>L</strong>, air is <strong>rising</strong> and the weather is <strong>wet</strong>. At the <strong>H</strong>, air is <strong>sinking</strong> and the weather is <strong>dry</strong>.
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <span class="sg-label">Create a weather map 🖍️</span>
+        <div class="sg-def" style="background:#E8F5E9;">
+          <strong>Einstein Wonders:</strong> can you <strong>prepare</strong> a weather map? On a blank U.S. map, draw each item with the right symbol:<br>
+          • <strong>Cold front:</strong> a blue line with <strong>triangles</strong> pointing the way it's moving (for example, from Canada toward North Dakota and Minnesota, the triangles point south).<br>
+          • <strong>Warm front:</strong> a red line with <strong>bumps</strong> pointing the way it's moving (from Texas toward the Gulf of Mexico, the bumps point toward the Gulf).<br>
+          • <strong>Stationary front:</strong> a line with <strong>red bumps on one side and blue triangles on the other</strong>.<br>
+          • <strong>High-pressure system:</strong> a big <strong>H</strong>. <strong>Low-pressure system:</strong> a big <strong>L</strong>.<br>
+          • <strong>Temperatures:</strong> color a band across the states (on the class maps, <strong>yellow</strong> = the 80s and <strong>purple</strong> = the 30s).<br>
+          • Finish with a <strong>KEY</strong> that shows what every symbol and color means, so anyone can read your map.<br>
+          (Weather Maps are due <strong>12/8</strong>; the Atmosphere test is <strong>12/10</strong>.)
         </div>
       </div>
     </div>
@@ -547,6 +574,90 @@ export const chapter = {
       options: ["Cite your evidence from the text", "Copy the article", "Color a picture", "Count the paragraphs"],
       correct: 0,
       explanation: "RACE = Restate the question, Answer it, Cite your evidence from the text, and Explain in your own words."
+    },
+
+    // --- Day 17: H = sunny, L = stormy ---
+    {
+      question: "A big H sits over your town on the weather map. What weather should you expect?",
+      options: ["Clear skies and nice, sunny weather", "Cloudy skies and rain", "A hurricane", "Heavy snow all day"],
+      correct: 0,
+      explanation: "High pressure, H, usually means clear skies and nice, sunny weather."
+    },
+    {
+      question: "A big L sits over your town in winter, and it's below freezing. What weather might you get?",
+      options: ["Cloudy skies and snow", "Clear, sunny skies", "Hot and dry", "No weather at all"],
+      correct: 0,
+      explanation: "Low pressure, L, usually means cloudy skies and rain, and snow if temperatures are cold enough."
+    },
+    {
+      question: "In the class diagram, what is the air doing at the L, and what is the weather like?",
+      options: ["Rising air, wet weather", "Sinking air, dry weather", "Rising air, dry weather", "Sinking air, wet weather"],
+      correct: 0,
+      explanation: "At the L, air is rising and the weather is wet. At the H, air is sinking and the weather is dry."
+    },
+    {
+      question: "In the class diagram, where was the air SINKING and the weather DRY?",
+      options: ["At the H (high pressure)", "At the L (low pressure)", "Right on a warm front", "Inside the clouds"],
+      correct: 0,
+      explanation: "Sinking air goes with high pressure, H, and dry weather."
+    },
+
+    // --- Day 17: Create a weather map ---
+    {
+      question: "Your map says: draw a cold front moving from Canada to North Dakota and Minnesota. How should you draw it?",
+      options: [
+        "A blue line with triangles pointing south, toward North Dakota and Minnesota",
+        "A red line with bumps pointing north, toward Canada",
+        "A big letter H over Canada",
+        "A purple line with no symbols"
+      ],
+      correct: 0,
+      explanation: "A cold front is a blue line with triangles, and the triangles point the way the front is moving: south from Canada."
+    },
+    {
+      question: "Your map says: draw a warm front moving from Texas to the Gulf of Mexico. Which way should the bumps point?",
+      options: ["Toward the Gulf of Mexico", "Toward Canada", "Toward California", "The bumps don't point any way"],
+      correct: 0,
+      explanation: "A warm front is a red line with bumps, and the bumps point the way it's moving: toward the Gulf of Mexico."
+    },
+    {
+      question: "How do you draw a stationary front on your weather map?",
+      options: [
+        "A line with red bumps on one side and blue triangles on the other",
+        "A blue line with triangles on one side only",
+        "A red line with bumps on one side only",
+        "A big letter S"
+      ],
+      correct: 0,
+      explanation: "A stationary front has bumps on one side and points on the other: red bumps and blue triangles."
+    },
+    {
+      question: "Your map says: put a high-pressure system in southern Arizona and a low-pressure system in Maine. What do you draw?",
+      options: [
+        "A big H in southern Arizona and a big L in Maine",
+        "A big L in southern Arizona and a big H in Maine",
+        "Blue triangles in Arizona and red bumps in Maine",
+        "A red swirl in both places"
+      ],
+      correct: 0,
+      explanation: "High pressure is shown with a large H and low pressure with a large L."
+    },
+    {
+      question: "On your finished weather map, Maine has an L and Arizona has an H. Which state is more likely to have sunny weather?",
+      options: ["Arizona", "Maine", "Both will be stormy", "Neither, you can't tell anything"],
+      correct: 0,
+      explanation: "H usually means clear skies and sunny weather, so Arizona. L in Maine usually means clouds and rain."
+    },
+    {
+      question: "Why does every weather map need a KEY?",
+      options: [
+        "It shows what each symbol and color means, so anyone can read the map",
+        "It unlocks the map",
+        "It lists the state capitals",
+        "It tells you the date of the test"
+      ],
+      correct: 0,
+      explanation: "A key explains the symbols and colors, like which color shows temperatures in the 80s or what the triangles mean."
     }
   ],
 
@@ -574,6 +685,12 @@ export const chapter = {
       label: "Jet streams & forecasting",
       remember: "Jet streams are narrow bands of strong wind blowing west to east high in the troposphere; they impact weather and air travel. Most big U.S. weather systems move west to east. Meteorologists consider air pressure, temperature, moisture and wind. A red swirl = tropical storm or hurricane (extreme wind and rain).",
       workedExample: "Storm over California today → likely moving east\nRed swirl symbol → hurricane → extreme wind and rain"
+    },
+    {
+      key: "create-weather-map",
+      label: "H vs. L weather & creating a weather map",
+      remember: "H usually means clear skies and nice, sunny weather (sinking air, dry). L usually means cloudy skies, rain, and snow if it's cold enough (rising air, wet). To make a map: blue triangles = cold front, red bumps = warm front, both on opposite sides = stationary, big H and L for pressure systems, colored bands for temperatures, and a key that explains it all.",
+      workedExample: "Cold front Canada → Minnesota: blue line, triangles pointing south\nH in Arizona → sunny\nL in Maine → cloudy, rain or snow"
     }
   ]
 };

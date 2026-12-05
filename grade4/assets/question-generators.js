@@ -1891,21 +1891,18 @@ export function divideByTwoDigit(opts = {}) {
 }
 
 /**
- * Long division, 3-digit ÷ 1-digit, no remainder (Homework 11-16).
- * The explanation walks through divide, multiply, subtract, bring down.
+ * Long-division steps for dividend ÷ divisor (1-digit divisor): returns the
+ * leading note (when the first digit is too small) and one
+ * "divide, multiply, subtract" step per digit, plus the final remainder.
  */
-export function longDivision1Digit(opts = {}) {
-  const mc = opts.multipleChoice !== false;
-  const divisor = randInt(2, 9);
-  const quotient = randInt(Math.ceil(100 / divisor), Math.floor(999 / divisor));
-  const dividend = divisor * quotient;
+function longDivisionSteps(dividend, divisor) {
   const digits = String(dividend).split("").map(Number);
   const steps = [];
   let rem = 0, started = false, note = "";
   for (let i = 0; i < digits.length; i++) {
     const cur = rem * 10 + digits[i];
     const qd = Math.floor(cur / divisor);
-    if (!started && qd === 0) {
+    if (!started && qd === 0 && i < digits.length - 1) {
       note = `${cur} is less than ${divisor}, so start with the first two digits. `;
       rem = cur;
       continue;
@@ -1914,17 +1911,76 @@ export function longDivision1Digit(opts = {}) {
     steps.push(`${cur} ÷ ${divisor} = ${qd}, ${qd} × ${divisor} = ${qd * divisor}, ${cur} − ${qd * divisor} = ${cur - qd * divisor}`);
     rem = cur - qd * divisor;
   }
-  const question = `Use long division to find ${dividend} ÷ ${divisor}.`;
+  return { note, steps, remainder: rem };
+}
+
+/**
+ * Long division ÷ a 1-digit number, no remainder.
+ * digits 3 (default): 3-digit dividend (Homework 11-16, HW 12.2 page 1).
+ * digits 4: 4-digit dividend (HW 12.2 page 2, e.g. 7,266 ÷ 7 = 1,038).
+ * The explanation walks through divide, multiply, subtract, bring down.
+ */
+export function longDivision1Digit(opts = {}) {
+  const mc = opts.multipleChoice !== false;
+  const big = opts.digits === 4;
+  const lo = big ? 1000 : 100, hi = big ? 9999 : 999;
+  const divisor = randInt(2, 9);
+  const quotient = randInt(Math.ceil(lo / divisor), Math.floor(hi / divisor));
+  const dividend = divisor * quotient;
+  const { note, steps } = longDivisionSteps(dividend, divisor);
+  const fA = formatNumber(dividend), fQ = formatNumber(quotient);
+  const question = `Use long division to find ${fA} ÷ ${divisor}.`;
   const explanation = `Divide, multiply, subtract, bring down. ${note}${steps.join(". Bring down the next digit: ")}. ` +
-    `So ${dividend} ÷ ${divisor} = ${quotient}. Check: ${quotient} × ${divisor} = ${dividend}.`;
-  const answer = String(quotient);
+    `So ${fA} ÷ ${divisor} = ${fQ}. Check: ${fQ} × ${divisor} = ${fA}.`;
+  const answer = fQ;
   if (!mc) return { question, answer, explanation };
   const wrong = [];
   for (const w of [quotient + 1, quotient - 1, quotient + 10, quotient - 10, quotient * 10]) {
     if (w > 0 && w !== quotient && !wrong.includes(w) && wrong.length < 3) wrong.push(w);
   }
-  const choices = shuffleArray([answer, ...wrong.map(String)]);
+  const choices = shuffleArray([answer, ...wrong.map(formatNumber)]);
   return { question, options: choices, correct: choices.indexOf(answer), explanation };
+}
+
+/**
+ * Long division ÷ a 1-digit number WITH a remainder (HW 12.3).
+ * size "small" (default): 2-digit dividend (within 1–100, e.g. 98 ÷ 5 = 19 R3).
+ * size "large": 3-digit dividend (within 1–1,000, e.g. 647 ÷ 4 = 161 R3).
+ * Multiple choice answers look like "19 R3". The typed version asks for ONE
+ * number (the quotient or the remainder), because the answer checker compares
+ * numbers with parseFloat and would accept "19" for "19 R3".
+ */
+export function longDivisionRemainder(opts = {}) {
+  const mc = opts.multipleChoice !== false;
+  const large = opts.size === "large";
+  let divisor, dividend, quotient, r;
+  do {
+    divisor = randInt(2, 9);
+    dividend = large ? randInt(100, 999) : randInt(11, 99);
+    quotient = Math.floor(dividend / divisor);
+    r = dividend % divisor;
+  } while (r === 0 || quotient < 2);
+  const { note, steps } = longDivisionSteps(dividend, divisor);
+  const full = `${quotient} R${r}`;
+  const explanation = `Divide, multiply, subtract, bring down. ${note}${steps.join(". Bring down the next digit: ")}. ` +
+    `There are no more digits to bring down, and ${r} is less than ${divisor}, so ${r} is the remainder. ` +
+    `${dividend} ÷ ${divisor} = ${full}. Check: ${quotient} × ${divisor} = ${quotient * divisor}, and ${quotient * divisor} + ${r} = ${dividend}.`;
+  if (!mc) {
+    const askRem = Math.random() < 0.4;
+    return askRem
+      ? { question: `Use long division to find ${dividend} ÷ ${divisor}. What is the remainder?`, answer: String(r), explanation }
+      : { question: `Use long division to find ${dividend} ÷ ${divisor}. What is the quotient? (Don't include the remainder.)`, answer: String(quotient), explanation };
+  }
+  const cands = [
+    `${quotient} R${r + 1}`, `${quotient + 1} R${r}`, `${quotient - 1} R${r}`,
+    `${quotient}`, `${quotient + 1}`, `${quotient} R${divisor - r}`
+  ];
+  const wrong = [];
+  for (const w of cands) {
+    if (w !== full && !w.startsWith("0") && !w.endsWith(" R0") && !wrong.includes(w) && wrong.length < 3) wrong.push(w);
+  }
+  const choices = shuffleArray([full, ...wrong]);
+  return { question: `Use long division to find ${dividend} ÷ ${divisor}.`, options: choices, correct: choices.indexOf(full), explanation };
 }
 
 /* ==========================================================

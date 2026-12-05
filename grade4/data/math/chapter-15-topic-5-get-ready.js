@@ -23,6 +23,12 @@
    through 12 (108 ÷ 12, 77 ÷ 11) and 2-digit ÷ 1-digit long
    division with no remainder (95 ÷ 5, 78 ÷ 3). Adds generator
    basicDivisionFacts.
+   Long division, no remainders (HW 12.2 EVENS, 12/3 download): 3- and
+   4-digit ÷ 1-digit, including zeros in the quotient (7,227 ÷ 9 =
+   803). Adds a digits: 4 option to longDivision1Digit.
+   Long division with remainders (HW 12.3 ODDS, 12/3 download):
+   2-digit and 3-digit ÷ 1-digit (98 ÷ 5 = 19 R3, 647 ÷ 4 = 161 R3).
+   Adds generator longDivisionRemainder.
    Growing chapter for enVision Topic 5. Later Topic 5 lessons
    extend this chapter.
    Adds generators divideWholeNumbers, divisionVocab,
@@ -41,7 +47,7 @@ export const chapter = {
      ========================================================== */
   studyGuideHtml: `
     <h2>➗ Topic 5: Divide Whole Numbers</h2>
-    <p>Topic 5 is all about <strong>dividing whole numbers</strong>, including dividing by <strong>2-digit numbers</strong>. It starts with a <strong>Get Ready</strong> review ("Review What You Know": division vocabulary, dividing, multiplying, and estimating), then <strong>Lesson 5-1</strong>: using patterns and mental math to divide by multiples of 10, <strong>Lesson 5-2</strong>: estimating quotients with 2-digit divisors, <strong>Lesson 5-3</strong>: using an area model to divide by a 2-digit number, and <strong>long division</strong> practice.</p>
+    <p>Topic 5 is all about <strong>dividing whole numbers</strong>, including dividing by <strong>2-digit numbers</strong>. It starts with a <strong>Get Ready</strong> review ("Review What You Know": division vocabulary, dividing, multiplying, and estimating), then <strong>Lesson 5-1</strong>: using patterns and mental math to divide by multiples of 10, <strong>Lesson 5-2</strong>: estimating quotients with 2-digit divisors, <strong>Lesson 5-3</strong>: using an area model to divide by a 2-digit number, and <strong>long division</strong> practice: up to 4-digit numbers, and problems with <strong>remainders</strong>.</p>
 
     <div class="study-guide">
       <div class="sg-row">
@@ -194,12 +200,43 @@ export const chapter = {
           • <strong>78 ÷ 3:</strong> 7 ÷ 3 = 2 (6, 1 left) → bring down 8 → 18 ÷ 3 = 6 → <strong>26</strong>. Check: 26 × 3 = 78. ✅
         </div>
       </div>
+
+      <div class="sg-row">
+        <span class="sg-label">Long division up to 4 digits (HW 12.2) 🔢</span>
+        <div class="sg-def" style="background:#E8F5E9;">
+          Same four steps, just more digits: <strong>divide → multiply → subtract → bring down</strong>, once for every digit.<br>
+          <strong>5,236 ÷ 2:</strong> 5 ÷ 2 = 2 (1 left) → 12 ÷ 2 = 6 → 3 ÷ 2 = 1 (1 left) → 16 ÷ 2 = 8 → <strong>2,618</strong>. Check: 2,618 × 2 = 5,236. ✅<br><br>
+          <strong>Zeros in the quotient!</strong> If the number you're dividing is <strong>smaller than the divisor</strong>, write a <strong>0</strong> in the quotient and bring down the next digit.<br>
+          <strong>7,227 ÷ 9:</strong><br>
+          • 7 is less than 9, so start with <strong>72</strong>. 72 ÷ 9 = <strong>8</strong>. 72 − 72 = 0.<br>
+          • Bring down 2 → <strong>2</strong>. 2 ÷ 9 = <strong>0</strong>. Write the 0! 2 − 0 = 2.<br>
+          • Bring down 7 → <strong>27</strong>. 27 ÷ 9 = <strong>3</strong>.<br>
+          • So 7,227 ÷ 9 = <strong>803</strong>. Check: 803 × 9 = 7,227. ✅<br>
+          <strong>7,266 ÷ 7:</strong> 7 ÷ 7 = 1 → 2 ÷ 7 = <strong>0</strong> → 26 ÷ 7 = 3 (5 left) → 56 ÷ 7 = 8 → <strong>1,038</strong>.
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <span class="sg-label">Long division with remainders (HW 12.3) ✂️</span>
+        <div class="sg-def" style="background:#FFF8E1;">
+          Sometimes a number <strong>can't be divided evenly</strong>. The amount left over at the end is the <strong>remainder</strong>. Write it after the quotient with an <strong>R</strong>.<br>
+          <strong>98 ÷ 5:</strong><br>
+          • 9 ÷ 5 = <strong>1</strong>. 1 × 5 = 5. 9 − 5 = 4.<br>
+          • Bring down 8 → <strong>48</strong>. 48 ÷ 5 = <strong>9</strong>. 9 × 5 = 45. 48 − 45 = <strong>3</strong>.<br>
+          • No more digits to bring down, so 3 is the remainder: 98 ÷ 5 = <strong>19 R3</strong>.<br>
+          • Check: 19 × 5 = 95, and 95 + 3 = 98. ✅ (multiply, then <strong>add the remainder</strong>)<br><br>
+          <strong>647 ÷ 4:</strong> 6 ÷ 4 = 1 (2 left) → 24 ÷ 4 = 6 → 7 ÷ 4 = 1 (3 left) → <strong>161 R3</strong>. Check: 161 × 4 + 3 = 647.<br><br>
+          <strong>The remainder must be smaller than the divisor.</strong> If it isn't, the divisor fits at least one more time, so make that quotient digit bigger.<br>
+          Some problems come out even: 72 ÷ 2 = <strong>36</strong> (remainder 0).
+        </div>
+      </div>
     </div>
 
     <div class="highlight">
       <strong>Common mistake:</strong> Mixing up the <strong>dividend</strong> and the <strong>divisor</strong>. The dividend is the big number being split up (it comes <strong>first</strong>). The divisor is the number you divide <strong>by</strong>. In 630 ÷ 9, 630 is the dividend and 9 is the divisor.<br><br>
       <strong>Lesson 5-1 mistake:</strong> Counting a zero twice. In 2,000 ÷ 40, the basic fact is 20 ÷ 4 = 5, so the answer is <strong>50</strong>, not 500. Always multiply to check: 50 × 40 = 2,000. ✅<br><br>
-      <strong>Lesson 5-2 mistake:</strong> Picking a compatible dividend that doesn't fit the divisor. For 891 ÷ 32, the divisor rounds to 30, so pick a dividend that works with 3: <strong>900</strong> (9 ÷ 3 = 3), giving 900 ÷ 30 = <strong>30</strong>.
+      <strong>Lesson 5-2 mistake:</strong> Picking a compatible dividend that doesn't fit the divisor. For 891 ÷ 32, the divisor rounds to 30, so pick a dividend that works with 3: <strong>900</strong> (9 ÷ 3 = 3), giving 900 ÷ 30 = <strong>30</strong>.<br><br>
+      <strong>Long division mistake:</strong> Skipping the 0. In 7,227 ÷ 9, after 72 ÷ 9 = 8 you bring down a 2, and 9 doesn't fit into 2. Write <strong>0</strong> in the quotient before bringing down the 7. The answer is <strong>803</strong>, not 83. Check: 83 × 9 = 747, which is way too small.
     </div>
 
     <div class="fun-fact">
@@ -818,6 +855,139 @@ export const chapter = {
       options: ["4 × 12 = 48", "4 × 8 = 32", "6 × 8 = 48", "4 × 48 = 192"],
       correct: 0,
       explanation: "48 ÷ 4 asks: 4 times what is 48? 4 × 12 = 48, so 48 ÷ 4 = 12."
+    },
+
+    // --- Long division up to 4 digits (HW 12.2) ---
+    {
+      question: "Use long division: 828 ÷ 6.",
+      options: ["138", "128", "148", "1,308"],
+      correct: 0,
+      explanation: "8 ÷ 6 = 1 (2 left). Bring down 2 → 22 ÷ 6 = 3 (4 left). Bring down 8 → 48 ÷ 6 = 8. So 138. Check: 138 × 6 = 828."
+    },
+    {
+      question: "Use long division: 360 ÷ 9.",
+      options: ["40", "4", "400", "41"],
+      correct: 0,
+      explanation: "36 ÷ 9 = 4 (0 left). Bring down 0 → 0 ÷ 9 = 0. So 40. Check: 40 × 9 = 360."
+    },
+    {
+      question: "Use long division: 5,236 ÷ 2.",
+      options: ["2,618", "2,608", "2,518", "2,628"],
+      correct: 0,
+      explanation: "5 ÷ 2 = 2 (1 left). 12 ÷ 2 = 6. 3 ÷ 2 = 1 (1 left). 16 ÷ 2 = 8. So 2,618. Check: 2,618 × 2 = 5,236."
+    },
+    {
+      question: "Use long division: 7,227 ÷ 9.",
+      options: ["803", "83", "830", "813"],
+      correct: 0,
+      explanation: "72 ÷ 9 = 8. Bring down 2: 9 doesn't fit into 2, so write 0. Bring down 7 → 27 ÷ 9 = 3. So 803. Check: 803 × 9 = 7,227."
+    },
+    {
+      question: "Use long division: 7,266 ÷ 7.",
+      options: ["1,038", "138", "1,380", "1,048"],
+      correct: 0,
+      explanation: "7 ÷ 7 = 1. Bring down 2: 7 doesn't fit, so write 0. Bring down 6 → 26 ÷ 7 = 3 (5 left). Bring down 6 → 56 ÷ 7 = 8. So 1,038. Check: 1,038 × 7 = 7,266."
+    },
+    {
+      question: "Use long division: 7,848 ÷ 8.",
+      options: ["981", "971", "991", "9,081"],
+      correct: 0,
+      explanation: "78 ÷ 8 = 9 (6 left). Bring down 4 → 64 ÷ 8 = 8. Bring down 8 → 8 ÷ 8 = 1. So 981. Check: 981 × 8 = 7,848."
+    },
+    {
+      question: "Use long division: 6,840 ÷ 9.",
+      options: ["760", "76", "706", "750"],
+      correct: 0,
+      explanation: "68 ÷ 9 = 7 (5 left). Bring down 4 → 54 ÷ 9 = 6. Bring down 0 → 0 ÷ 9 = 0. So 760. Check: 760 × 9 = 6,840."
+    },
+    {
+      question: "Ben says 7,227 ÷ 9 = 83. What went wrong?",
+      options: [
+        "He forgot to write a 0 when 9 didn't fit into 2; the answer is 803",
+        "Nothing, 83 is correct",
+        "He should have started with 7 ÷ 9 = 1; the answer is 1,083",
+        "He added instead of subtracting; the answer is 830"
+      ],
+      correct: 0,
+      explanation: "After 72 ÷ 9 = 8, he brings down a 2. 9 doesn't fit into 2, so the next quotient digit is 0. Check: 83 × 9 = 747, but 803 × 9 = 7,227."
+    },
+
+    // --- Long division with remainders (HW 12.3) ---
+    {
+      question: "Use long division: 98 ÷ 5.",
+      options: ["19 R3", "19 R2", "18 R3", "20 R3"],
+      correct: 0,
+      explanation: "9 ÷ 5 = 1 (4 left). Bring down 8 → 48 ÷ 5 = 9 (45, 3 left). So 19 R3. Check: 19 × 5 = 95, 95 + 3 = 98."
+    },
+    {
+      question: "Use long division: 93 ÷ 7.",
+      options: ["13 R2", "13 R3", "12 R2", "14 R2"],
+      correct: 0,
+      explanation: "9 ÷ 7 = 1 (2 left). Bring down 3 → 23 ÷ 7 = 3 (21, 2 left). So 13 R2. Check: 13 × 7 = 91, 91 + 2 = 93."
+    },
+    {
+      question: "Use long division: 57 ÷ 4.",
+      options: ["14 R1", "14 R2", "13 R1", "15 R1"],
+      correct: 0,
+      explanation: "5 ÷ 4 = 1 (1 left). Bring down 7 → 17 ÷ 4 = 4 (16, 1 left). So 14 R1. Check: 14 × 4 = 56, 56 + 1 = 57."
+    },
+    {
+      question: "Find 29 ÷ 8.",
+      options: ["3 R5", "3 R4", "4 R5", "2 R13"],
+      correct: 0,
+      explanation: "8 doesn't fit into 2, so divide 29. 8 × 3 = 24, 29 − 24 = 5. So 3 R5. Check: 24 + 5 = 29."
+    },
+    {
+      question: "Use long division: 647 ÷ 4.",
+      options: ["161 R3", "161 R2", "160 R3", "162 R3"],
+      correct: 0,
+      explanation: "6 ÷ 4 = 1 (2 left). 24 ÷ 4 = 6. 7 ÷ 4 = 1 (3 left). So 161 R3. Check: 161 × 4 = 644, 644 + 3 = 647."
+    },
+    {
+      question: "Use long division: 575 ÷ 8.",
+      options: ["71 R7", "71 R6", "72 R7", "70 R15"],
+      correct: 0,
+      explanation: "57 ÷ 8 = 7 (56, 1 left). Bring down 5 → 15 ÷ 8 = 1 (7 left). So 71 R7. Check: 71 × 8 = 568, 568 + 7 = 575."
+    },
+    {
+      question: "Use long division: 791 ÷ 6.",
+      options: ["131 R5", "131 R4", "130 R5", "132 R5"],
+      correct: 0,
+      explanation: "7 ÷ 6 = 1 (1 left). 19 ÷ 6 = 3 (1 left). 11 ÷ 6 = 1 (5 left). So 131 R5. Check: 131 × 6 = 786, 786 + 5 = 791."
+    },
+    {
+      question: "Use long division: 780 ÷ 7.",
+      options: ["111 R3", "111 R2", "110 R3", "112 R3"],
+      correct: 0,
+      explanation: "7 ÷ 7 = 1. 8 ÷ 7 = 1 (1 left). 10 ÷ 7 = 1 (3 left). So 111 R3. Check: 111 × 7 = 777, 777 + 3 = 780."
+    },
+    {
+      question: "Mia found 87 ÷ 7 = 11 R10. What is wrong with her answer?",
+      options: [
+        "The remainder 10 is bigger than the divisor 7, so 7 fits one more time: 12 R3",
+        "Nothing, 11 R10 is correct",
+        "The remainder should be added to the quotient: 21",
+        "You can't divide 87 by 7"
+      ],
+      correct: 0,
+      explanation: "A remainder must be smaller than the divisor. 10 still has a 7 in it, so the quotient is 12 and the remainder is 3. Check: 12 × 7 = 84, 84 + 3 = 87."
+    },
+    {
+      question: "How do you check that 237 ÷ 6 = 39 R3?",
+      options: [
+        "39 × 6 = 234, then 234 + 3 = 237",
+        "39 × 3 = 117, then 117 + 6 = 123",
+        "237 × 6 = 1,422",
+        "39 + 6 + 3 = 48"
+      ],
+      correct: 0,
+      explanation: "Multiply the quotient by the divisor, then add the remainder. 39 × 6 = 234 and 234 + 3 = 237, so it's correct."
+    },
+    {
+      question: "Which division has NO remainder?",
+      options: ["72 ÷ 2", "55 ÷ 4", "99 ÷ 5", "82 ÷ 7"],
+      correct: 0,
+      explanation: "72 ÷ 2 = 36 exactly (36 × 2 = 72). The others: 55 ÷ 4 = 13 R3, 99 ÷ 5 = 19 R4, 82 ÷ 7 = 11 R5."
     }
   ],
 
@@ -896,6 +1066,30 @@ export const chapter = {
       args: {},
       remember: "Think of the multiplication fact: divisor × ? = dividend. For a bigger 2-digit number, use long division and check by multiplying.",
       workedExample: "108 ÷ 12\n12 × 9 = 108\n→ 9\n\n95 ÷ 5\n9 ÷ 5 = 1, 4 left\n45 ÷ 5 = 9\n→ 19"
+    },
+    {
+      key: "long-division-4-digit",
+      label: "Long division: 4-digit ÷ 1-digit (HW 12.2)",
+      generator: "longDivision1Digit",
+      args: { digits: 4 },
+      remember: "Divide, multiply, subtract, bring down for every digit. If the divisor doesn't fit, write a 0 in the quotient and bring down the next digit. Check by multiplying.",
+      workedExample: "7,227 ÷ 9\n72 ÷ 9 = 8, 72 − 72 = 0\nBring down 2 → 2 ÷ 9 = 0 (write 0)\nBring down 7 → 27 ÷ 9 = 3\n→ 803"
+    },
+    {
+      key: "long-division-remainders",
+      label: "Long division with remainders (HW 12.3)",
+      generator: "longDivisionRemainder",
+      args: {},
+      remember: "Divide, multiply, subtract, bring down. What's left at the end is the remainder, and it must be smaller than the divisor. Check: quotient × divisor + remainder = dividend.",
+      workedExample: "98 ÷ 5\n9 ÷ 5 = 1, 9 − 5 = 4\nBring down 8 → 48\n48 ÷ 5 = 9, 48 − 45 = 3\n→ 19 R3\nCheck: 19 × 5 + 3 = 98"
+    },
+    {
+      key: "long-division-remainders-3-digit",
+      label: "Long division with remainders: 3-digit (HW 12.3)",
+      generator: "longDivisionRemainder",
+      args: { size: "large" },
+      remember: "Same steps with one more digit. The remainder must be smaller than the divisor. Check: quotient × divisor + remainder = dividend.",
+      workedExample: "647 ÷ 4\n6 ÷ 4 = 1, 2 left\n24 ÷ 4 = 6, 0 left\n7 ÷ 4 = 1, 3 left\n→ 161 R3\nCheck: 161 × 4 + 3 = 647"
     }
   ]
 };
