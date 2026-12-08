@@ -2071,3 +2071,59 @@ export function basicDivisionFacts(opts = {}) {
   const choices = shuffleArray([answer, ...wrong.map(String)]);
   return { question, options: choices, correct: choices.indexOf(answer), explanation };
 }
+
+/* ==========================================================
+   SKILLS: Divide decimals (enVision Topic 6)
+   ========================================================== */
+
+/**
+ * Divide a whole number or decimal by 10^0 … 10^4 (Lesson 6-1).
+ * Uses scaled integers (formatScaled/shiftScaled) so there's no float noise.
+ * Typed-answer mode sometimes asks for the missing exponent instead.
+ */
+export function divideDecimalPowerOf10(opts = {}) {
+  const mc = opts.multipleChoice !== false;
+  let n, d;
+  if (Math.random() < 0.5) {
+    // whole number, sometimes ending in zeros (2,500, 8,020, 150)
+    n = randInt(1, 99) * pick([1, 10, 100]);
+    if (Math.random() < 0.3) n = randInt(101, 9999);
+    d = 0;
+  } else {
+    [n, d] = randomDecimal(pick([10, 100, 1000]), 1, 2);
+  }
+  // Keep quotients to 4 decimal places at most, like the homework (0.0027).
+  let k;
+  do { k = Math.random() < 0.08 ? 0 : randInt(1, 4); } while (shiftScaled(n, d, -k)[1] > 4);
+  const num = formatScaled(n, d);
+  const quotient = formatScaled(...shiftScaled(n, d, -k));
+
+  if (!mc && k > 0 && Math.random() < 0.25) {
+    return {
+      question: `Find the missing exponent: ${num} ÷ 10^▢ = ${quotient}`,
+      answer: String(k),
+      explanation: `The decimal point moved ${k} place${k > 1 ? "s" : ""} to the left, so the exponent is ${k}. ${num} ÷ 10^${k} = ${quotient}.`
+    };
+  }
+
+  const label = k === 0 ? "10^0" : powerLabel(k);
+  const question = `What is ${num} ÷ ${label}?`;
+  const explanation = k === 0
+    ? `10^0 = 1, and any number divided by 1 stays the same: ${num} ÷ 10^0 = ${quotient}.`
+    : `${label === `10^${k}` ? `10^${k} = ${formatNumber(Math.pow(10, k))}. ` : ""}` +
+      `Dividing by ${formatNumber(Math.pow(10, k))} moves the decimal point ${k} place${k > 1 ? "s" : ""} to the left` +
+      `${d === 0 ? ` (a whole number's decimal point is at the end: ${num}.)` : ""}. ` +
+      `Insert zeros if you need to. ${num} ÷ ${label} = ${quotient}.`;
+  if (!mc) return { question, answer: quotient, explanation };
+
+  const shifts = k === 0 ? [-1, 1, -2, 2] : [-(k - 1), -(k + 1), k, -(k + 2), -(k - 2), k + 1];
+  const opts4 = [quotient];
+  for (const s of shifts) {
+    const sh = shiftScaled(n, d, s);
+    if (sh[1] > 5) continue;
+    const w = formatScaled(...sh);
+    if (!opts4.includes(w) && opts4.length < 4) opts4.push(w);
+  }
+  const choices = shuffleArray(opts4);
+  return { question, options: choices, correct: choices.indexOf(quotient), explanation };
+}
