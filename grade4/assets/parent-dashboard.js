@@ -294,16 +294,14 @@ function renderOverallStats(mainEl, attempts) {
 let activeMasteryTab = null;
 
 async function renderSkillMastery(mainEl, subjects, attempts) {
-  const subjList = Object.values(subjects || {}).filter(s =>
-    s.chapters && s.chapters.some(c => c.skills && c.skills.length > 0)
-  );
+  const subjList = Object.values(subjects || {}).filter(s => s.chapters && s.chapters.length > 0);
 
   const card = document.createElement("div");
   card.className = "card mastery-card";
   card.style.borderLeftColor = "var(--primary-blue)";
 
   if (subjList.length === 0) {
-    card.innerHTML = `<h3>🎯 Homework Lessons</h3><div class="empty-state">No homework lessons found.</div>`;
+    card.innerHTML = `<h3>🎯 Progress by Subject</h3><div class="empty-state">No chapters found.</div>`;
     mainEl.appendChild(card);
     return;
   }
@@ -328,7 +326,11 @@ async function renderSkillMastery(mainEl, subjects, attempts) {
     } catch (err) {
       console.warn("Could not read meta for", subj.id, err);
     }
-    panels.push(buildMasteryPanel(subj, meta, statsBySkill));
+    // Only Math has generated homework; the other subjects are
+    // studied through each chapter's Quick Check and Chapter Quiz.
+    panels.push(hasGeneratedHomework(subj)
+      ? buildMasteryPanel(subj, meta, statsBySkill)
+      : buildQuizPanel(subj, attempts));
   }
 
   if (!activeMasteryTab || !subjList.some(s => s.id === activeMasteryTab)) {
@@ -336,10 +338,11 @@ async function renderSkillMastery(mainEl, subjects, attempts) {
   }
 
   card.innerHTML = `
-    <h3>🎯 Homework Lessons</h3>
+    <h3>🎯 Progress by Subject</h3>
     <p class="mastery-intro">
-      Each lesson needs ${SESSIONS_REQUIRED} passing homework sessions (${PASSING_THRESHOLD}%+) before moving on.
-      To change the lesson, open a chapter and use the yellow Parent box at the top.
+      Math: each homework lesson needs ${SESSIONS_REQUIRED} passing sessions (${PASSING_THRESHOLD}%+) before moving on.
+      To change it, open a chapter and use the yellow Parent box at the top.
+      Science and History: progress comes from each chapter's Quick Check and Chapter Quiz.
     </p>
     <div class="mastery-tabs" role="tablist">
       ${panels.map(p => `
@@ -372,6 +375,89 @@ async function renderSkillMastery(mainEl, subjects, attempts) {
       }
     });
   });
+}
+
+function hasGeneratedHomework(subj) {
+  return subj.chapters.some(c => c.skills && c.skills.some(s => s.generator));
+}
+
+/**
+ * Builds a quiz-based subject's panel (Science, History): the chapter
+ * he studied most recently, then every chapter with its best
+ * Quick Check and Chapter Quiz scores.
+ */
+function buildQuizPanel(subj, attempts) {
+  const QUIZ_PASS = 80; // same bar that unlocks the Chapter Quiz
+  const quizAttempts = (attempts || []).filter(a =>
+    a.subject === subj.id && (a.type === "mini" || a.type === "chapter")
+  );
+
+  const byChapter = {};
+  for (const a of quizAttempts) {
+    const st = byChapter[a.chapter] || (byChapter[a.chapter] = { mini: null, quiz: null, tries: 0, last: null });
+    st.tries++;
+    const key = a.type === "mini" ? "mini" : "quiz";
+    st[key] = Math.max(st[key] ?? 0, a.percent || 0);
+    if (!st.last || a.timestamp > st.last) st.last = a.timestamp;
+  }
+
+  // The chapter he studied most recently
+  let latest = null;
+  for (const ch of subj.chapters) {
+    const st = byChapter[ch.id];
+    if (st && (!latest || st.last > byChapter[latest.id].last)) latest = ch;
+  }
+
+  const score = (v) => v === null ? "not taken" : `${v}%`;
+  let passedCount = 0;
+
+  const rows = subj.chapters.map(ch => {
+    const st = byChapter[ch.id];
+    const passed = st && st.quiz !== null && st.quiz >= QUIZ_PASS;
+    if (passed) passedCount++;
+
+    let chip;
+    if (passed) chip = `<span class="mastery-chip done">✓ Passed</span>`;
+    else if (st) chip = `<span class="mastery-chip tried">Studying</span>`;
+    else chip = `<span class="mastery-chip none">Not started</span>`;
+
+    return `
+      <div class="quiz-chapter-row ${latest && ch.id === latest.id ? "current" : ""}">
+        ${chip}
+        <span class="quiz-chapter-name">${ch.name}</span>
+        <span class="quiz-chapter-scores">
+          ${st ? `Quick Check ${score(st.mini)} · Quiz ${score(st.quiz)} · ${formatDate(st.last)}` : ""}
+        </span>
+        <button class="mastery-open-chapter" data-subject="${subj.id}" data-chapter="${ch.id}">Open →</button>
+      </div>
+    `;
+  }).join("");
+
+  const latestSt = latest ? byChapter[latest.id] : null;
+  const nowHtml = latest ? `
+    <div class="mastery-now">
+      <div class="mastery-now-label">Studied most recently</div>
+      <div class="mastery-now-skill">${latest.name}</div>
+      <div class="mastery-now-chapter">
+        Best Quick Check ${score(latestSt.mini)} · Best Chapter Quiz ${score(latestSt.quiz)} ·
+        ${latestSt.tries} ${latestSt.tries === 1 ? "try" : "tries"} · last ${formatDate(latestSt.last)}
+      </div>
+    </div>
+  ` : `
+    <div class="mastery-now">
+      <div class="mastery-now-label">Not started yet</div>
+      <div class="mastery-now-chapter">No ${subj.name} quizzes taken yet.</div>
+    </div>
+  `;
+
+  return {
+    id: subj.id,
+    name: subj.name,
+    icon: subj.icon,
+    doneCount: passedCount,
+    totalCount: subj.chapters.length,
+    html: nowHtml + `<div class="quiz-chapter-list">${rows}</div>`
+  };
 }
 
 /**

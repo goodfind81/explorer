@@ -1945,6 +1945,36 @@ tr:nth-child(even) { background: #F8F9FA; }
   padding: 8px 14px 12px;
 }
 .mastery-open-chapter:hover { text-decoration: underline; }
+.quiz-chapter-list {
+  border: 1px solid #E8EEF8;
+  border-radius: 12px;
+  padding: 0 14px;
+}
+.quiz-chapter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 8px 0;
+  border-top: 1px solid #F0F3F8;
+}
+.quiz-chapter-row:first-child { border-top: none; }
+.quiz-chapter-row.current .quiz-chapter-name {
+  color: var(--primary-blue);
+}
+.quiz-chapter-name {
+  flex: 1;
+  min-width: 160px;
+  font-weight: bold;
+  color: #444;
+}
+.quiz-chapter-scores {
+  font-size: 0.82em;
+  color: var(--text-muted);
+}
+.quiz-chapter-row .mastery-open-chapter {
+  padding: 4px 0 4px 6px;
+}
 @media (max-width: 600px) {
   .mastery-tabs { flex-wrap: nowrap; gap: 0; }
   .mastery-tab { padding: 8px 8px; font-size: 0.9em; white-space: nowrap; }
