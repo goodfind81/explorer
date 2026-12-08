@@ -299,6 +299,7 @@ async function renderSkillMastery(mainEl, subjects) {
     <p style="color:#666; font-size:0.95em;">
       Homework is organized into skills. Each skill needs 5 passing sessions (85%+).
       The star rating shows progress on the current skill.
+      To change the homework lesson, open that chapter and use the yellow Parent box at the top.
     </p>`;
 
   for (const subj of Object.values(subjects || {})) {
@@ -391,20 +392,11 @@ async function renderSkillMastery(mainEl, subjects) {
           statusText = "Mastered";
         }
 
-        const canSetCurrent = icon !== "✓" && !(isCurrentChapter && skill.key === currentSkillKey);
         html += `
           <div style="display:flex; align-items:center; gap:10px; padding: 4px 0; font-size: 0.95em;">
             <span style="color:${color}; font-weight:bold; min-width:16px;">${icon}</span>
             <span style="flex:1;">${skill.label}</span>
             <span style="color:#888; font-size:0.85em;">${statusText}</span>
-            ${canSetCurrent ? `
-              <button class="set-current-btn"
-                data-subject="${subj.id}"
-                data-chapter="${chapter.id}"
-                data-skill="${skill.key}">
-                Set as current
-              </button>
-            ` : ""}
           </div>
         `;
       }
@@ -415,41 +407,6 @@ async function renderSkillMastery(mainEl, subjects) {
 
   card.innerHTML = html;
   mainEl.appendChild(card);
-
-  // Wire up "Set as current" buttons
-  card.querySelectorAll(".set-current-btn").forEach(btn => {
-    btn.addEventListener("click", async () => {
-      const subjectId = btn.dataset.subject;
-      const chapterId = btn.dataset.chapter;
-      const skillKey = btn.dataset.skill;
-
-      const subject = subjects[subjectId];
-      if (!subject) {
-        alert("Could not find subject: " + subjectId);
-        return;
-      }
-
-      const chapter = subject.chapters.find(c => c.id === chapterId);
-      const skill = chapter && chapter.skills
-        ? chapter.skills.find(s => s.key === skillKey)
-        : null;
-
-      const label = skill ? skill.label : skillKey;
-      const confirmMsg = `Set "${label}" as the current skill for ${subject.name}?\n\nThis will reset progress to 0/5 on that skill.`;
-
-      if (!confirm(confirmMsg)) return;
-
-      try {
-        const { setCurrentSkill } = await import("./skill-tracker.js");
-        await setCurrentSkill(subjectId, chapterId, skillKey);
-        alert(`Done! "${label}" is now the current skill.`);
-        renderParentDashboard(mainEl, subjects);
-      } catch (err) {
-        alert("Error setting skill: " + err.message);
-        console.error(err);
-      }
-    });
-  });
 }
 
 /* ==========================================================

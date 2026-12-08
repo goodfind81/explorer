@@ -62,6 +62,7 @@ const els = {
   subjectTitle: document.getElementById("subjectTitle"),
   chapterSelect: document.getElementById("chapterSelect"),
   homeworkBtn: document.getElementById("homeworkBtn"),
+  parentLessonBar: document.getElementById("parentLessonBar"),
   sectionContent: document.getElementById("sectionContent"),
   homeworkTitle: document.getElementById("homeworkTitle"),
   homeworkContent: document.getElementById("homeworkContent"),
@@ -225,6 +226,68 @@ async function activateChapter(chapterId) {
     subject: subj,
     chapter,
     sections
+  });
+
+  renderParentLessonBar(subj, chapter);
+}
+
+/**
+ * Parent only: lets the parent make a skill from this chapter
+ * the current daily homework skill. Hidden for kids and for
+ * chapters with no homework skills.
+ */
+async function renderParentLessonBar(subj, chapter) {
+  const bar = els.parentLessonBar;
+  if (!isParent(state.session) || !chapter.skills || chapter.skills.length === 0) {
+    bar.style.display = "none";
+    bar.innerHTML = "";
+    return;
+  }
+
+  const { getCurrentSkill, setCurrentSkill } = await import("./skill-tracker.js");
+  let current = null;
+  try {
+    current = await getCurrentSkill(subj.id, subj.chapters);
+  } catch (err) {
+    console.warn("Could not read current skill:", err);
+  }
+  // The parent may have switched chapters while we were loading
+  if (state.activeChapterId !== chapter.id) return;
+
+  const isCurrentChapter = current && current.chapterId === chapter.id;
+  const status = isCurrentChapter
+    ? `✓ Homework is on this chapter: <strong>${current.skillLabel}</strong> (${current.sessionsPassed}/5 passed)`
+    : current
+      ? `Homework is on another chapter: <strong>${current.skillLabel}</strong>`
+      : "";
+
+  bar.innerHTML = `
+    <div class="parent-lesson-title">👪 Parent: choose the homework lesson</div>
+    ${status ? `<div class="parent-lesson-status">${status}</div>` : ""}
+    <div class="parent-lesson-controls">
+      <select id="parentSkillSelect">
+        ${chapter.skills.map(sk => `
+          <option value="${sk.key}" ${isCurrentChapter && sk.key === current.skillKey ? "selected" : ""}>${sk.label}</option>
+        `).join("")}
+      </select>
+      <button class="set-current-btn" id="parentSetSkillBtn">Make this the homework</button>
+    </div>
+  `;
+  bar.style.display = "";
+
+  bar.querySelector("#parentSetSkillBtn").addEventListener("click", async () => {
+    const skillKey = bar.querySelector("#parentSkillSelect").value;
+    const skill = chapter.skills.find(sk => sk.key === skillKey);
+    const label = skill ? skill.label : skillKey;
+    if (!confirm(`Make "${label}" the ${subj.name} homework?\n\nThis will reset progress to 0/5 on that skill.`)) return;
+    try {
+      await setCurrentSkill(subj.id, chapter.id, skillKey);
+      alert(`Done! "${label}" is now the ${subj.name} homework.`);
+      renderParentLessonBar(subj, chapter);
+    } catch (err) {
+      alert("Error setting skill: " + err.message);
+      console.error(err);
+    }
   });
 }
 
