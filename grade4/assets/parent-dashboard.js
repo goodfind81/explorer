@@ -4,7 +4,7 @@
 
    Sections:
      1. Overall stats
-     2. Skill mastery by subject
+     2. Homework lessons by subject
      3. Homework history with answer key
      4. Quiz performance by chapter
      5. Recent attempts
@@ -159,14 +159,14 @@ export async function renderParentDashboard(mainEl, subjects) {
     mainEl.appendChild(empty);
     await renderResetLocksSection(mainEl);
     await renderRewardsSection(mainEl, subjects);
-    await renderSkillMastery(mainEl, subjects);
+    await renderSkillMastery(mainEl, subjects, attempts);
     return;
   }
 
   await renderResetLocksSection(mainEl);
   renderOverallStats(mainEl, attempts);
   await renderRewardsSection(mainEl, subjects);
-  await renderSkillMastery(mainEl, subjects);
+  await renderSkillMastery(mainEl, subjects, attempts);
   await renderHomeworkHistory(mainEl, subjects, attempts);
   renderChapterPerformance(mainEl, attempts, subjects);
   renderRecentAttempts(mainEl, attempts);
@@ -287,126 +287,187 @@ function renderOverallStats(mainEl, attempts) {
 }
 
 /* ==========================================================
-   2. Skill mastery by subject
+   2. Homework lessons by subject
    ========================================================== */
 
-async function renderSkillMastery(mainEl, subjects) {
+// Remembers which subject tab is open between dashboard refreshes
+let activeMasteryTab = null;
+
+async function renderSkillMastery(mainEl, subjects, attempts) {
+  const subjList = Object.values(subjects || {}).filter(s =>
+    s.chapters && s.chapters.some(c => c.skills && c.skills.length > 0)
+  );
+
   const card = document.createElement("div");
-  card.className = "card";
+  card.className = "card mastery-card";
   card.style.borderLeftColor = "var(--primary-blue)";
 
-  let html = `<h3>🎯 Skill Mastery by Subject</h3>
-    <p style="color:#666; font-size:0.95em;">
-      Homework is organized into skills. Each skill needs 5 passing sessions (85%+).
-      The star rating shows progress on the current skill.
-      To change the homework lesson, open that chapter and use the yellow Parent box at the top.
-    </p>`;
+  if (subjList.length === 0) {
+    card.innerHTML = `<h3>🎯 Homework Lessons</h3><div class="empty-state">No homework lessons found.</div>`;
+    mainEl.appendChild(card);
+    return;
+  }
 
-  for (const subj of Object.values(subjects || {})) {
-    if (!subj.chapters || subj.chapters.length === 0) continue;
+  // Real results per skill, from the saved homework attempts
+  const statsBySkill = {};
+  for (const a of attempts || []) {
+    if (a.type !== "homework" || !a.skillKey) continue;
+    const k = `${a.subject}|${a.skillKey}`;
+    const st = statsBySkill[k] || (statsBySkill[k] = { tries: 0, passed: 0, best: 0, last: null });
+    st.tries++;
+    if ((a.percent || 0) >= PASSING_THRESHOLD) st.passed++;
+    st.best = Math.max(st.best, a.percent || 0);
+    if (!st.last || a.timestamp > st.last) st.last = a.timestamp;
+  }
 
+  const panels = [];
+  for (const subj of subjList) {
     let meta = null;
     try {
       meta = await Storage.getMeta(`skillProgress_${subj.id}`);
     } catch (err) {
       console.warn("Could not read meta for", subj.id, err);
     }
-
-    const currentChapterId = meta ? meta.chapterId : null;
-    const currentSkillKey = meta ? meta.skillKey : null;
-    const currentPassed = meta ? meta.sessionsPassed || 0 : 0;
-
-    html += `
-      <div style="margin-top: 20px;">
-        <div style="font-weight: bold; font-size: 1.05em; color: var(--primary-purple); margin-bottom: 12px;">
-          ${subj.icon} ${subj.name}
-        </div>
-    `;
-
-    if (!meta) {
-      html += `<div style="color:#888; font-style:italic; padding-left:12px;">
-        No homework started yet.
-      </div>`;
-      html += `</div>`;
-      continue;
-    }
-
-    const currentChapter = subj.chapters.find(c => c.id === currentChapterId);
-    const currentSkill = currentChapter && currentChapter.skills
-      ? currentChapter.skills.find(s => s.key === currentSkillKey)
-      : null;
-
-    if (currentChapter && currentSkill) {
-      html += `
-        <div style="background:#FAFBFF; border-radius:12px; padding:16px; border-left:5px solid var(--primary-blue); margin-bottom:12px;">
-          <div style="font-weight: bold; color: var(--primary-blue);">
-            Current: ${currentSkill.label}
-          </div>
-          <div style="font-size: 0.9em; color: #666; margin-top: 4px;">
-            Chapter: ${currentChapter.name}
-          </div>
-          <div style="margin-top: 10px;">
-            ${starsInline(currentPassed)}
-            <span style="margin-left: 10px; font-weight: bold; color: var(--text-dark);">
-              ${currentPassed} / ${SESSIONS_REQUIRED} sessions passed
-            </span>
-          </div>
-        </div>
-      `;
-    }
-
-    html += `<div style="padding-left: 12px;">`;
-    for (const chapter of subj.chapters) {
-      if (!chapter.skills || chapter.skills.length === 0) continue;
-
-      const isCurrentChapter = chapter.id === currentChapterId;
-      const chapterIdx = subj.chapters.indexOf(chapter);
-      const currentChapterIdx = currentChapterId
-        ? subj.chapters.findIndex(c => c.id === currentChapterId)
-        : -1;
-
-      html += `<div style="margin: 10px 0;">
-        <div style="font-weight: bold; color: #444; margin-bottom: 6px;">${chapter.name}</div>
-        <div style="padding-left: 12px;">`;
-
-      for (const skill of chapter.skills) {
-        let icon = "○";
-        let color = "#999";
-        let statusText = "Not started";
-
-        if (isCurrentChapter && skill.key === currentSkillKey) {
-          icon = "▶";
-          color = "var(--primary-blue)";
-          statusText = `${currentPassed}/5 passed`;
-        } else if (isCurrentChapter) {
-          const skillIdx = chapter.skills.findIndex(s => s.key === skill.key);
-          const currentSkillIdx = chapter.skills.findIndex(s => s.key === currentSkillKey);
-          if (skillIdx < currentSkillIdx) {
-            icon = "✓";
-            color = "#2ECC71";
-            statusText = "Mastered";
-          }
-        } else if (chapterIdx >= 0 && currentChapterIdx >= 0 && chapterIdx < currentChapterIdx) {
-          icon = "✓";
-          color = "#2ECC71";
-          statusText = "Mastered";
-        }
-
-        html += `
-          <div style="display:flex; align-items:center; gap:10px; padding: 4px 0; font-size: 0.95em;">
-            <span style="color:${color}; font-weight:bold; min-width:16px;">${icon}</span>
-            <span style="flex:1;">${skill.label}</span>
-            <span style="color:#888; font-size:0.85em;">${statusText}</span>
-          </div>
-        `;
-      }
-      html += `</div></div>`;
-    }
-    html += `</div></div>`;
+    panels.push(buildMasteryPanel(subj, meta, statsBySkill));
   }
 
-  card.innerHTML = html;
+  if (!activeMasteryTab || !subjList.some(s => s.id === activeMasteryTab)) {
+    activeMasteryTab = subjList[0].id;
+  }
+
+  card.innerHTML = `
+    <h3>🎯 Homework Lessons</h3>
+    <p class="mastery-intro">
+      Each lesson needs ${SESSIONS_REQUIRED} passing homework sessions (${PASSING_THRESHOLD}%+) before moving on.
+      To change the lesson, open a chapter and use the yellow Parent box at the top.
+    </p>
+    <div class="mastery-tabs" role="tablist">
+      ${panels.map(p => `
+        <button class="mastery-tab ${p.id === activeMasteryTab ? "active" : ""}" data-tab="${p.id}" role="tab">
+          ${p.icon} ${p.name}
+          <span class="mastery-tab-count">${p.doneCount}/${p.totalCount}</span>
+        </button>
+      `).join("")}
+    </div>
+    ${panels.map(p => `
+      <div class="mastery-panel" data-panel="${p.id}" ${p.id === activeMasteryTab ? "" : "hidden"}>
+        ${p.html}
+      </div>
+    `).join("")}
+  `;
   mainEl.appendChild(card);
+
+  card.querySelectorAll(".mastery-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeMasteryTab = btn.dataset.tab;
+      card.querySelectorAll(".mastery-tab").forEach(b => b.classList.toggle("active", b === btn));
+      card.querySelectorAll(".mastery-panel").forEach(p => { p.hidden = p.dataset.panel !== activeMasteryTab; });
+    });
+  });
+
+  card.querySelectorAll(".mastery-open-chapter").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (window.App && window.App.openSubject) {
+        window.App.openSubject(btn.dataset.subject, btn.dataset.chapter);
+      }
+    });
+  });
+}
+
+/**
+ * Builds one subject's panel: the lesson he's on now, then every
+ * chapter with its lessons and real homework results.
+ */
+function buildMasteryPanel(subj, meta, statsBySkill) {
+  const chapters = subj.chapters.filter(c => c.skills && c.skills.length > 0);
+
+  // Where homework is now. With no saved progress, homework starts
+  // at the first lesson the first time he opens it.
+  let curChapter = meta ? chapters.find(c => c.id === meta.chapterId) : null;
+  let curSkill = curChapter ? curChapter.skills.find(s => s.key === meta.skillKey) : null;
+  const started = !!(curChapter && curSkill);
+  if (!started) {
+    curChapter = chapters[0];
+    curSkill = curChapter.skills[0];
+  }
+  const curPassed = started ? (meta.sessionsPassed || 0) : 0;
+  const curTried = started ? (meta.sessionsAttempted || 0) : 0;
+
+  let doneCount = 0;
+  let totalCount = 0;
+
+  const chapterHtml = chapters.map(ch => {
+    const isCurChapter = ch.id === curChapter.id;
+    let chDone = 0;
+
+    const rows = ch.skills.map(skill => {
+      totalCount++;
+      const st = statsBySkill[`${subj.id}|${skill.key}`];
+      const isCurrent = isCurChapter && skill.key === curSkill.key;
+      const done = st && st.passed >= SESSIONS_REQUIRED;
+      if (done) { chDone++; doneCount++; }
+
+      let chip;
+      if (isCurrent) chip = started
+        ? `<span class="mastery-chip now">▶ Now</span>`
+        : `<span class="mastery-chip now">Up next</span>`;
+      else if (done) chip = `<span class="mastery-chip done">✓ Done</span>`;
+      else if (st) chip = `<span class="mastery-chip tried">Practiced</span>`;
+      else chip = `<span class="mastery-chip none">Not started</span>`;
+
+      const detail = st
+        ? `${st.passed} passed of ${st.tries} · best ${st.best}% · ${formatDate(st.last)}`
+        : "";
+
+      return `
+        <li class="mastery-skill ${isCurrent ? "current" : ""}">
+          ${chip}
+          <span class="mastery-skill-label">${skill.label}</span>
+          ${detail ? `<span class="mastery-skill-detail">${detail}</span>` : ""}
+        </li>
+      `;
+    }).join("");
+
+    const pct = Math.round((chDone / ch.skills.length) * 100);
+    return `
+      <details class="mastery-chapter" ${isCurChapter ? "open" : ""}>
+        <summary>
+          <span class="mastery-chapter-name">${isCurChapter ? "▶ " : ""}${ch.name}</span>
+          <span class="mastery-chapter-progress">
+            <span class="mastery-bar"><span style="width:${pct}%"></span></span>
+            ${chDone}/${ch.skills.length}
+          </span>
+        </summary>
+        <ul class="mastery-skill-list">${rows}</ul>
+        <button class="mastery-open-chapter" data-subject="${subj.id}" data-chapter="${ch.id}">
+          Open chapter →
+        </button>
+      </details>
+    `;
+  }).join("");
+
+  const nowHtml = `
+    <div class="mastery-now">
+      <div class="mastery-now-label">${started ? "Working on now" : "Not started yet. Homework will begin with"}</div>
+      <div class="mastery-now-skill">${curSkill.label}</div>
+      <div class="mastery-now-chapter">${curChapter.name}</div>
+      ${started ? `
+        <div class="mastery-now-stars">
+          ${starsInline(Math.min(curPassed, SESSIONS_REQUIRED))}
+          <span>${curPassed}/${SESSIONS_REQUIRED} passed · ${curTried} tried</span>
+        </div>
+      ` : ""}
+    </div>
+  `;
+
+  return {
+    id: subj.id,
+    name: subj.name,
+    icon: subj.icon,
+    doneCount,
+    totalCount,
+    html: nowHtml + chapterHtml
+  };
 }
 
 /* ==========================================================

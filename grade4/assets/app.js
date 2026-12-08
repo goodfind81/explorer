@@ -170,7 +170,7 @@ async function goHome() {
 /* ==========================================================
    SUBJECT VIEW
    ========================================================== */
-async function openSubject(subjectId) {
+async function openSubject(subjectId, chapterId) {
   const subj = state.subjects[subjectId];
   if (!subj || subj.chapters.length === 0) {
     alert(`No chapters available for ${subj ? subj.name : "this subject"}.`);
@@ -197,6 +197,7 @@ async function openSubject(subjectId) {
   } catch (err) {
     console.warn("Could not read current skill:", err);
   }
+  if (chapterId && subj.chapters.some(c => c.id === chapterId)) defaultChapterId = chapterId;
   els.chapterSelect.value = defaultChapterId;
 
   els.chapterSelect.onchange = (e) => {
