@@ -41,6 +41,10 @@ export async function renderHomeworkView(container, config) {
     container.innerHTML = `<div class="empty-state">No skills configured yet for ${subject.name}.</div>`;
     return;
   }
+  if (!current.skillKey) {
+    container.innerHTML = `<div class="empty-state">No homework for ${current.chapterName} yet.</div>`;
+    return;
+  }
 
   if (current.mastered) {
     container.innerHTML = `

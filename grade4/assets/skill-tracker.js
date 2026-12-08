@@ -74,6 +74,25 @@ export async function getCurrentSkill(subjectId, chapters) {
     await writeProgress(subjectId, progress);
   }
 
+  // The parent can make a chapter with no homework skills current
+  // (skillKey ""). It is the chapter the subject opens on, with no
+  // homework until a chapter with skills is chosen.
+  const setChapter = chapters.find(c => c.id === progress.chapterId);
+  if (setChapter && !firstSkillOfChapter(setChapter)) {
+    return {
+      chapterId: setChapter.id,
+      chapterName: setChapter.name,
+      skillKey: null,
+      skillLabel: null,
+      skillIndex: -1,
+      sessionsPassed: 0,
+      sessionsAttempted: 0,
+      mastered: false,
+      chapterComplete: false,
+      allComplete: false
+    };
+  }
+
   // Resolve chapter from progress
   const chapter = chapters.find(c => c.id === progress.chapterId);
   if (!chapter) {
@@ -219,11 +238,12 @@ async function advanceSkill(subjectId, chapters, progress) {
 /**
  * Allows the parent to jump to any skill in any chapter.
  * Resets sessions to 0/5 so the 5-session counter starts fresh.
+ * skillKey may be empty for a chapter with no homework skills.
  */
 export async function setCurrentSkill(subjectId, chapterId, skillKey) {
   const progress = {
     chapterId,
-    skillKey,
+    skillKey: skillKey || "",
     sessionsPassed: 0,
     sessionsAttempted: 0
   };

@@ -15,6 +15,7 @@
    ========================================================== */
 
 import { Storage } from "./storage.js";
+import { setCurrentSkill } from "./skill-tracker.js";
 import { getSession, isParent, renderRoleIndicator } from "./auth.js";
 import {
   getPendingRedemptions,
@@ -170,7 +171,7 @@ export async function renderParentDashboard(mainEl, subjects) {
       renderOverview(content, ctx);
     } else if (tabId.startsWith("subject:")) {
       const subj = subjects[tabId.slice("subject:".length)];
-      await renderSubjectTab(content, subj, attempts);
+      await renderSubjectTab(content, subj, ctx);
     } else if (tabId === "homework") {
       await renderHomeworkHistory(content, subjects, attempts);
       if (!content.children.length) {
@@ -351,7 +352,8 @@ function subjectCardHtml(subj, attempts) {
 // Per-subject chapter filter: "all" | "started" | "todo"
 const chapterFilter = {};
 
-async function renderSubjectTab(content, subj, attempts) {
+async function renderSubjectTab(content, subj, ctx) {
+  const { attempts } = ctx;
   const by = summarizeChapters(subj, attempts);
   const sts = Object.values(by);
   const passed = sts.filter(s => s.quiz !== null && s.quiz >= QUIZ_PASS).length;
@@ -359,16 +361,17 @@ async function renderSubjectTab(content, subj, attempts) {
   const quizScores = attempts.filter(a => a.subject === subj.id && a.type === "chapter").map(a => a.percent || 0);
   const avgQuiz = quizScores.length ? Math.round(quizScores.reduce((s, v) => s + v, 0) / quizScores.length) : null;
 
-  let homeworkHtml = "";
-  if (hasGeneratedHomework(subj)) {
-    let meta = null;
-    try {
-      meta = await Storage.getMeta(`skillProgress_${subj.id}`);
-    } catch (err) {
-      console.warn("Could not read meta for", subj.id, err);
-    }
-    homeworkHtml = homeworkCardHtml(subj, meta, attempts);
+  // The current chapter is the one the subject opens on (and, for
+  // Math, where daily homework comes from)
+  let meta = null;
+  try {
+    meta = await Storage.getMeta(`skillProgress_${subj.id}`);
+  } catch (err) {
+    console.warn("Could not read meta for", subj.id, err);
   }
+  const currentChapterId = meta && subj.chapters.some(c => c.id === meta.chapterId) ? meta.chapterId : null;
+
+  const homeworkHtml = hasGeneratedHomework(subj) ? homeworkCardHtml(subj, meta, attempts) : "";
 
   const filter = chapterFilter[subj.id] || "all";
 
@@ -400,12 +403,14 @@ async function renderSubjectTab(content, subj, attempts) {
           <span>Quick Check</span>
           <span>Chapter Quiz</span>
           <span>Last activity</span>
+          <span>Current</span>
         </div>
-        ${subj.chapters.map((ch, i) => chapterRowHtml(subj, ch, i, by[ch.id])).join("")}
+        ${subj.chapters.map((ch, i) => chapterRowHtml(subj, ch, i, by[ch.id], ch.id === currentChapterId)).join("")}
       </div>
       <p class="pd-note">
         Best scores shown. A chapter is passed at ${QUIZ_PASS}%+ on the Chapter Quiz.
         Study guide reading is recorded from ${STUDY_TRACKING_START} onward.
+        The current chapter is the one ${subj.name} opens on${hasGeneratedHomework(subj) ? " and where daily homework comes from" : ""}.
       </p>
     </section>
   `;
@@ -429,6 +434,43 @@ async function renderSubjectTab(content, subj, attempts) {
     });
   });
 
+  content.querySelectorAll(".pd-set-current").forEach(btn => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const ch = subj.chapters.find(c => c.id === btn.dataset.chapter);
+      const first = ch.skills && ch.skills[0];
+      const homeworkNote = hasGeneratedHomework(subj)
+        ? (first ? `\n\nDaily homework will start at "${first.label}" (0/5).` : "\n\nThis chapter has no daily homework.")
+        : "";
+      if (!confirm(`Make "${ch.name}" his current ${subj.name} chapter?${homeworkNote}`)) return;
+      try {
+        await setCurrentSkill(subj.id, ch.id, first ? first.key : "");
+        await renderParentDashboard(ctx.mainEl, ctx.subjects);
+      } catch (err) {
+        alert("Could not set the chapter: " + err.message);
+        console.error(err);
+      }
+    });
+  });
+
+  const lessonSelect = content.querySelector("#pdLessonSelect");
+  if (lessonSelect) {
+    lessonSelect.addEventListener("change", async () => {
+      const opt = lessonSelect.selectedOptions[0];
+      if (!confirm(`Switch daily homework to "${opt.textContent.trim()}"?\n\nProgress on that lesson starts at 0/5.`)) {
+        lessonSelect.value = lessonSelect.dataset.current;
+        return;
+      }
+      try {
+        await setCurrentSkill(subj.id, lessonSelect.dataset.chapter, lessonSelect.value);
+        await renderParentDashboard(ctx.mainEl, ctx.subjects);
+      } catch (err) {
+        alert("Could not change the lesson: " + err.message);
+        console.error(err);
+      }
+    });
+  }
+
   content.querySelectorAll(".pd-open-chapter").forEach(btn => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -449,14 +491,14 @@ function applyChapterFilter(content, filter) {
   });
 }
 
-function chapterRowHtml(subj, ch, idx, st) {
+function chapterRowHtml(subj, ch, idx, st, isCurrent) {
   const status = chapterStatus(st);
   const study = st.studyViews > 0
     ? `<span class="pd-check">✓</span> ${st.studyViews}×`
     : `<span class="pd-muted">—</span>`;
 
   return `
-    <div class="pd-row" data-chapter="${ch.id}" data-started="${st.attempts.length > 0 ? 1 : 0}" tabindex="0">
+    <div class="pd-row ${isCurrent ? "current" : ""}" data-chapter="${ch.id}" data-started="${st.attempts.length > 0 ? 1 : 0}" tabindex="0">
       <span class="pd-cell-chapter">
         <span class="pd-num">${idx + 1}</span>
         <span class="pd-chapter-name">${ch.name}</span>
@@ -466,6 +508,11 @@ function chapterRowHtml(subj, ch, idx, st) {
       <span data-label="Quick Check">${scoreText(st.mini)}</span>
       <span data-label="Chapter Quiz">${scoreText(st.quiz)}${st.quizTries > 1 ? ` <span class="pd-muted">×${st.quizTries}</span>` : ""}</span>
       <span data-label="Last activity" class="pd-muted">${st.last ? formatDate(st.last) : "—"}</span>
+      <span class="pd-cell-current">
+        ${isCurrent
+          ? `<span class="pd-current-tag">▶ Current</span>`
+          : `<button class="pd-set-current" data-chapter="${ch.id}">Set current</button>`}
+      </span>
     </div>
     <div class="pd-detail" data-for="${ch.id}" hidden>
       ${chapterDetailHtml(subj, ch, st)}
@@ -525,6 +572,16 @@ function hasGeneratedHomework(subj) {
  */
 function homeworkCardHtml(subj, meta, attempts) {
   const chapters = subj.chapters.filter(c => c.skills && c.skills.length > 0);
+  if (meta && !chapters.some(c => c.id === meta.chapterId) && subj.chapters.some(c => c.id === meta.chapterId)) {
+    return `
+      <section class="pd-section">
+        <div class="mastery-now">
+          <div class="mastery-now-label">Daily homework</div>
+          <div class="mastery-now-chapter">The current chapter has no daily homework. Set a chapter with homework lessons as current to start it again.</div>
+        </div>
+      </section>
+    `;
+  }
   let curChapter = meta ? chapters.find(c => c.id === meta.chapterId) : null;
   let curSkill = curChapter ? curChapter.skills.find(s => s.key === meta.skillKey) : null;
   const started = !!(curChapter && curSkill);
@@ -543,6 +600,13 @@ function homeworkCardHtml(subj, meta, attempts) {
         <div class="mastery-now-label">${started ? "Daily homework: working on" : "Daily homework starts with"}</div>
         <div class="mastery-now-skill">${curSkill.label}</div>
         <div class="mastery-now-chapter">${curChapter.name}</div>
+        ${started && curChapter.skills.length > 1 ? `
+          <label class="pd-lesson-pick">Change lesson:
+            <select id="pdLessonSelect" data-chapter="${curChapter.id}" data-current="${curSkill.key}">
+              ${curChapter.skills.map(sk => `<option value="${sk.key}" ${sk.key === curSkill.key ? "selected" : ""}>${sk.label}</option>`).join("")}
+            </select>
+          </label>
+        ` : ""}
         ${started ? `
           <div class="mastery-now-stars">
             ${starsInline(Math.min(passedNow, SESSIONS_REQUIRED))}
@@ -550,7 +614,7 @@ function homeworkCardHtml(subj, meta, attempts) {
           </div>
         ` : ""}
         <div class="pd-note" style="margin-top:8px;">
-          Each lesson needs ${SESSIONS_REQUIRED} sessions at ${PASSING_THRESHOLD}%+. To change it, open a chapter and use the yellow Parent box.
+          Each lesson needs ${SESSIONS_REQUIRED} sessions at ${PASSING_THRESHOLD}%+. To move to another chapter, use Set current in the table below.
           See every sheet in the Homework tab.
         </div>
       </div>

@@ -2010,7 +2010,7 @@ tr:nth-child(even) { background: #F8F9FA; }
 }
 .pd-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 100px 100px 110px 130px;
+  grid-template-columns: minmax(0, 1fr) 100px 100px 110px 130px 110px;
   align-items: center;
   gap: 10px;
   padding: 11px 16px;
@@ -2052,6 +2052,46 @@ tr:nth-child(even) { background: #F8F9FA; }
 .pd-cell-chapter .mastery-chip { margin-left: auto; flex-shrink: 0; }
 .pd-check { color: #1E8E4E; font-weight: bold; }
 .pd-table .score-pill { font-size: 0.9em; padding: 2px 9px; }
+
+.pd-row.current { box-shadow: inset 4px 0 0 var(--primary-blue); }
+.pd-set-current {
+  background: white;
+  border: 1px solid #C9DBF5;
+  color: var(--primary-blue);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 0.85em;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pd-set-current:hover { background: var(--primary-blue); color: white; }
+.pd-current-tag {
+  background: var(--primary-blue);
+  color: white;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.85em;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.pd-lesson-pick {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.9em;
+  color: #555;
+}
+.pd-lesson-pick select {
+  max-width: 100%;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-family: inherit;
+}
 
 /* Chapter detail (expanded row) */
 .pd-detail {
@@ -2135,48 +2175,13 @@ tr:nth-child(even) { background: #F8F9FA; }
   .pd-row-head { display: none; }
   .pd-row { grid-template-columns: 1fr 1fr; gap: 6px 10px; }
   .pd-cell-chapter { grid-column: 1 / -1; }
+  .pd-cell-current { grid-column: 1 / -1; }
   .pd-row > span[data-label]::before {
     content: attr(data-label) ": ";
     color: var(--text-muted);
     font-size: 0.85em;
   }
   .pd-detail-grid { grid-template-columns: 1fr; }
-}
-
-/* ==========================================================
-   PARENT LESSON BAR (chapter page, parent only)
-   ========================================================== */
-.parent-lesson-bar {
-  background: #FFF8E1;
-  border: 1px solid #FFE082;
-  border-radius: 12px;
-  padding: 12px 16px;
-  margin: 0 0 16px;
-}
-.parent-lesson-title {
-  font-weight: bold;
-  color: var(--text-dark);
-}
-.parent-lesson-status {
-  font-size: 0.9em;
-  color: #555;
-  margin-top: 4px;
-}
-.parent-lesson-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin-top: 8px;
-}
-.parent-lesson-controls select {
-  flex: 1;
-  min-width: 0;
-  max-width: 100%;
-  padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid #ccc;
-  font-family: inherit;
 }
 
 /* ==========================================================

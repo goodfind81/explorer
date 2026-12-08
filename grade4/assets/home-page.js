@@ -210,8 +210,8 @@ async function buildSubjectCard(subject) {
   ]);
 
   const sessionsPassed = current ? current.sessionsPassed : 0;
-  const skillLabel = current ? current.skillLabel : "Getting started";
-  const chapterName = current ? current.chapterName : "";
+  const skillLabel = current ? (current.skillLabel || current.chapterName) : "Getting started";
+  const chapterName = current && current.skillLabel ? current.chapterName : "";
   const mastered = current ? current.mastered : false;
 
   const progressText = mastered
