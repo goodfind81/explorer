@@ -1,16 +1,14 @@
 /* ==========================================================
    parent-dashboard.js
-   Parent Dashboard, reorganized around skill mastery.
-
-   Sections:
-     1. Overall stats
-     2. Homework lessons by subject
-     3. Homework history with answer key
-     4. Quiz performance by chapter
-     5. Recent attempts
-     6. Most-missed questions
-
-   Also handles export / import / clear.
+   Parent Dashboard, one tab at a time:
+     Overview   last 7 days, subject cards, recent activity
+     <Subject>  one tab per subject: chapter table with study
+                guide, Quick Check and Chapter Quiz results;
+                click a chapter for its history and missed
+                questions. Math also shows daily homework.
+     Homework   homework history with answer key
+     Rewards    points and payout requests
+     Settings   export / import / clear, reset locks
 
    Restricted to parent role. If a kid somehow gets here,
    a lock message is shown instead.
@@ -32,6 +30,9 @@ import {
 
 const PASSING_THRESHOLD = 85;
 const SESSIONS_REQUIRED = 5;
+
+// Study guide reading was first recorded from this date
+const STUDY_TRACKING_START = "Dec 8, 2026";
 
 /* ==========================================================
    Formatting helpers
@@ -89,6 +90,11 @@ function starsInline(n) {
    Main render
    ========================================================== */
 
+const QUIZ_PASS = 80; // same bar that unlocks the Chapter Quiz
+
+// Remembers the open tab between refreshes (e.g. after approving a payout)
+let activeTab = "overview";
+
 export async function renderParentDashboard(mainEl, subjects) {
   const session = getSession();
 
@@ -109,8 +115,12 @@ export async function renderParentDashboard(mainEl, subjects) {
   mainEl.innerHTML = `<div class="loading-state">Loading dashboard…</div>`;
 
   let attempts = [];
+  let pending = [];
   try {
-    attempts = await Storage.getAllAttempts();
+    [attempts, pending] = await Promise.all([
+      Storage.getAllAttempts(),
+      getPendingRedemptions().catch(() => [])
+    ]);
   } catch (err) {
     console.error("Could not load attempts:", err);
     mainEl.innerHTML = `
@@ -124,13 +134,442 @@ export async function renderParentDashboard(mainEl, subjects) {
     return;
   }
 
-  // Header card with role indicator + actions
-  const headerCard = document.createElement("div");
-  headerCard.className = "card";
-  headerCard.style.borderLeftColor = "var(--primary-purple)";
-  headerCard.innerHTML = `
-    <h2>📊 Parent Dashboard</h2>
-    <p>All homework, quiz, and exam attempts are saved to the cloud. Access from any device with your parent code.</p>
+  const subjList = Object.values(subjects || {}).filter(s => s.chapters && s.chapters.length > 0);
+  const tabs = [
+    { id: "overview", label: "Overview", icon: "🏠" },
+    ...subjList.map(s => ({ id: `subject:${s.id}`, label: s.name, icon: s.icon })),
+    { id: "homework", label: "Homework", icon: "📝" },
+    { id: "rewards", label: "Rewards", icon: "💰", badge: pending.length },
+    { id: "settings", label: "Settings", icon: "⚙️" }
+  ];
+  if (!tabs.some(t => t.id === activeTab)) activeTab = "overview";
+
+  mainEl.innerHTML = `
+    <nav class="pd-nav" role="tablist">
+      ${tabs.map(t => `
+        <button class="pd-tab ${t.id === activeTab ? "active" : ""}" data-tab="${t.id}" role="tab">
+          <span class="pd-tab-icon">${t.icon}</span>
+          <span class="pd-tab-label">${t.label}</span>
+          ${t.badge ? `<span class="pd-tab-badge">${t.badge}</span>` : ""}
+        </button>
+      `).join("")}
+    </nav>
+    <div class="pd-content" id="pdContent"></div>
+  `;
+
+  const content = mainEl.querySelector("#pdContent");
+  const ctx = { mainEl, subjects, subjList, attempts, pending, showTab };
+
+  async function showTab(tabId) {
+    activeTab = tabId;
+    mainEl.querySelectorAll(".pd-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+    content.innerHTML = "";
+    window.scrollTo({ top: 0 });
+
+    if (tabId === "overview") {
+      renderOverview(content, ctx);
+    } else if (tabId.startsWith("subject:")) {
+      const subj = subjects[tabId.slice("subject:".length)];
+      await renderSubjectTab(content, subj, attempts);
+    } else if (tabId === "homework") {
+      await renderHomeworkHistory(content, subjects, attempts);
+      if (!content.children.length) {
+        content.innerHTML = `<div class="card"><div class="empty-state">No homework done yet.</div></div>`;
+      }
+    } else if (tabId === "rewards") {
+      await renderRewardsSection(content, subjects, mainEl);
+    } else if (tabId === "settings") {
+      renderSettings(content, ctx, session);
+      await renderResetLocksSection(content);
+    }
+  }
+
+  mainEl.querySelectorAll(".pd-tab").forEach(btn => {
+    btn.addEventListener("click", () => showTab(btn.dataset.tab));
+  });
+
+  await showTab(activeTab);
+}
+
+/* ==========================================================
+   Data helpers
+   ========================================================== */
+
+const isQuiz = (a) => a.type === "mini" || a.type === "chapter";
+const isScored = (a) => a.type !== "study";
+
+/**
+ * Per-chapter summary for one subject:
+ *   { studyViews, lastStudy, mini, quiz, quizTries, last, attempts[] }
+ * mini/quiz are best percents, or null if never taken.
+ */
+function summarizeChapters(subj, attempts) {
+  const by = {};
+  for (const ch of subj.chapters) {
+    by[ch.id] = { studyViews: 0, lastStudy: null, mini: null, quiz: null, quizTries: 0, last: null, attempts: [] };
+  }
+  for (const a of attempts) {
+    if (a.subject !== subj.id || !by[a.chapter]) continue;
+    const st = by[a.chapter];
+    st.attempts.push(a);
+    if (!st.last || a.timestamp > st.last) st.last = a.timestamp;
+    if (a.type === "study") {
+      st.studyViews++;
+      if (!st.lastStudy || a.timestamp > st.lastStudy) st.lastStudy = a.timestamp;
+    } else if (a.type === "mini") {
+      st.mini = Math.max(st.mini ?? 0, a.percent || 0);
+    } else if (a.type === "chapter") {
+      st.quiz = Math.max(st.quiz ?? 0, a.percent || 0);
+      st.quizTries++;
+    }
+  }
+  return by;
+}
+
+function chapterStatus(st) {
+  if (st.quiz !== null && st.quiz >= QUIZ_PASS) return { cls: "done", label: "✓ Passed" };
+  if (st.attempts.length > 0) return { cls: "tried", label: "In progress" };
+  return { cls: "none", label: "Not started" };
+}
+
+function scoreText(v) {
+  return v === null ? `<span class="pd-muted">—</span>` : `<span class="score-pill ${scoreClass(v)}">${v}%</span>`;
+}
+
+function activityLabel(a) {
+  if (a.type === "study") return "📖 Read study guide";
+  if (a.type === "mini") return "🤔 Quick Check";
+  if (a.type === "chapter") return "📝 Chapter Quiz";
+  if (a.type === "homework") return "✏️ Homework";
+  return typeLabel(a);
+}
+
+/* ==========================================================
+   1. Overview tab
+   ========================================================== */
+
+function renderOverview(content, ctx) {
+  const { subjList, attempts, pending, showTab } = ctx;
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const week = attempts.filter(a => new Date(a.timestamp).getTime() >= weekAgo);
+  const weekScored = week.filter(isScored);
+  const daysActive = new Set(week.map(a => new Date(a.timestamp).toDateString())).size;
+  const weekAvg = weekScored.length
+    ? Math.round(weekScored.reduce((s, a) => s + (a.percent || 0), 0) / weekScored.length)
+    : null;
+  const weekMinutes = Math.round(week.reduce((s, a) => s + (a.duration || 0), 0) / 60);
+
+  let html = "";
+
+  if (pending.length > 0) {
+    html += `
+      <button class="pd-alert" data-goto="rewards">
+        🔔 ${pending.length} payout request${pending.length === 1 ? "" : "s"} waiting for you →
+      </button>
+    `;
+  }
+
+  html += `
+    <section class="pd-section">
+      <h3 class="pd-h">Last 7 days</h3>
+      <div class="pd-tiles">
+        <div class="pd-tile"><div class="pd-tile-value">${daysActive}<span>/7</span></div><div class="pd-tile-label">Days active</div></div>
+        <div class="pd-tile"><div class="pd-tile-value">${weekScored.length}</div><div class="pd-tile-label">Quizzes & homework</div></div>
+        <div class="pd-tile"><div class="pd-tile-value">${weekAvg === null ? "—" : weekAvg + "%"}</div><div class="pd-tile-label">Average score</div></div>
+        <div class="pd-tile"><div class="pd-tile-value">${weekMinutes}<span> min</span></div><div class="pd-tile-label">Time practicing</div></div>
+      </div>
+    </section>
+
+    <section class="pd-section">
+      <h3 class="pd-h">Subjects</h3>
+      <div class="pd-subject-grid">
+        ${subjList.map(subj => subjectCardHtml(subj, attempts)).join("")}
+      </div>
+    </section>
+  `;
+
+  const recent = attempts.slice(0, 10);
+  html += `
+    <section class="pd-section">
+      <h3 class="pd-h">Recent activity</h3>
+      ${recent.length === 0 ? `<div class="pd-empty">Nothing yet.</div>` : `
+        <ul class="pd-feed">
+          ${recent.map(a => `
+            <li>
+              <span class="pd-feed-what">${activityLabel(a)}</span>
+              <span class="pd-feed-where">${a.subjectName || a.subject} · ${a.chapterName || a.skillLabel || ""}</span>
+              <span class="pd-feed-score">${isScored(a) ? scoreText(a.percent) : ""}</span>
+              <span class="pd-feed-when">${formatDate(a.timestamp)}</span>
+            </li>
+          `).join("")}
+        </ul>
+      `}
+    </section>
+  `;
+
+  content.innerHTML = html;
+  content.querySelectorAll("[data-goto]").forEach(el => {
+    el.addEventListener("click", () => showTab(el.dataset.goto));
+  });
+}
+
+function subjectCardHtml(subj, attempts) {
+  const by = summarizeChapters(subj, attempts);
+  const sts = Object.values(by);
+  const started = sts.filter(s => s.attempts.length > 0).length;
+  const passed = sts.filter(s => s.quiz !== null && s.quiz >= QUIZ_PASS).length;
+  const read = sts.filter(s => s.studyViews > 0).length;
+  const pct = Math.round((passed / subj.chapters.length) * 100);
+
+  const subjAttempts = attempts.filter(a => a.subject === subj.id);
+  const last = subjAttempts[0];
+  const lastText = last
+    ? `${last.chapterName || last.skillLabel || ""} · ${formatDate(last.timestamp)}`
+    : "No activity yet";
+
+  return `
+    <button class="pd-subject-card" data-goto="subject:${subj.id}">
+      <div class="pd-subject-top">
+        <span class="pd-subject-name">${subj.icon} ${subj.name}</span>
+        <span class="pd-subject-go">View →</span>
+      </div>
+      <div class="pd-progress"><span style="width:${pct}%"></span></div>
+      <div class="pd-subject-stats">
+        <span><strong>${passed}</strong> of ${subj.chapters.length} chapters passed</span>
+        <span><strong>${started}</strong> started</span>
+        <span><strong>${read}</strong> study guide${read === 1 ? "" : "s"} read</span>
+      </div>
+      <div class="pd-subject-last">Last: ${lastText}</div>
+    </button>
+  `;
+}
+
+/* ==========================================================
+   2. Subject tab (one per subject)
+   ========================================================== */
+
+// Per-subject chapter filter: "all" | "started" | "todo"
+const chapterFilter = {};
+
+async function renderSubjectTab(content, subj, attempts) {
+  const by = summarizeChapters(subj, attempts);
+  const sts = Object.values(by);
+  const passed = sts.filter(s => s.quiz !== null && s.quiz >= QUIZ_PASS).length;
+  const started = sts.filter(s => s.attempts.length > 0).length;
+  const quizScores = attempts.filter(a => a.subject === subj.id && a.type === "chapter").map(a => a.percent || 0);
+  const avgQuiz = quizScores.length ? Math.round(quizScores.reduce((s, v) => s + v, 0) / quizScores.length) : null;
+
+  let homeworkHtml = "";
+  if (hasGeneratedHomework(subj)) {
+    let meta = null;
+    try {
+      meta = await Storage.getMeta(`skillProgress_${subj.id}`);
+    } catch (err) {
+      console.warn("Could not read meta for", subj.id, err);
+    }
+    homeworkHtml = homeworkCardHtml(subj, meta, attempts);
+  }
+
+  const filter = chapterFilter[subj.id] || "all";
+
+  content.innerHTML = `
+    <section class="pd-section">
+      <div class="pd-tiles">
+        <div class="pd-tile"><div class="pd-tile-value">${passed}<span>/${subj.chapters.length}</span></div><div class="pd-tile-label">Chapters passed</div></div>
+        <div class="pd-tile"><div class="pd-tile-value">${started}</div><div class="pd-tile-label">Chapters started</div></div>
+        <div class="pd-tile"><div class="pd-tile-value">${avgQuiz === null ? "—" : avgQuiz + "%"}</div><div class="pd-tile-label">Avg Chapter Quiz</div></div>
+        <div class="pd-tile"><div class="pd-tile-value">${sts.filter(s => s.studyViews > 0).length}</div><div class="pd-tile-label">Study guides read</div></div>
+      </div>
+    </section>
+
+    ${homeworkHtml}
+
+    <section class="pd-section">
+      <div class="pd-section-head">
+        <h3 class="pd-h">Chapters</h3>
+        <div class="pd-filter" role="group">
+          ${[["all", "All"], ["started", "Started"], ["todo", "Not started"]].map(([k, l]) => `
+            <button class="${k === filter ? "active" : ""}" data-filter="${k}">${l}</button>
+          `).join("")}
+        </div>
+      </div>
+      <div class="pd-table">
+        <div class="pd-row pd-row-head">
+          <span>Chapter</span>
+          <span>Study guide</span>
+          <span>Quick Check</span>
+          <span>Chapter Quiz</span>
+          <span>Last activity</span>
+        </div>
+        ${subj.chapters.map((ch, i) => chapterRowHtml(subj, ch, i, by[ch.id])).join("")}
+      </div>
+      <p class="pd-note">
+        Best scores shown. A chapter is passed at ${QUIZ_PASS}%+ on the Chapter Quiz.
+        Study guide reading is recorded from ${STUDY_TRACKING_START} onward.
+      </p>
+    </section>
+  `;
+
+  applyChapterFilter(content, filter);
+
+  content.querySelectorAll("[data-filter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      chapterFilter[subj.id] = btn.dataset.filter;
+      content.querySelectorAll("[data-filter]").forEach(b => b.classList.toggle("active", b === btn));
+      applyChapterFilter(content, btn.dataset.filter);
+    });
+  });
+
+  content.querySelectorAll(".pd-row[data-chapter]").forEach(row => {
+    row.addEventListener("click", () => {
+      const detail = content.querySelector(`.pd-detail[data-for="${row.dataset.chapter}"]`);
+      const open = detail.hidden;
+      detail.hidden = !open;
+      row.classList.toggle("open", open);
+    });
+  });
+
+  content.querySelectorAll(".pd-open-chapter").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (window.App && window.App.openSubject) {
+        window.App.openSubject(btn.dataset.subject, btn.dataset.chapter);
+      }
+    });
+  });
+}
+
+function applyChapterFilter(content, filter) {
+  content.querySelectorAll(".pd-row[data-chapter]").forEach(row => {
+    const startedRow = row.dataset.started === "1";
+    const show = filter === "all" || (filter === "started" ? startedRow : !startedRow);
+    row.hidden = !show;
+    const detail = content.querySelector(`.pd-detail[data-for="${row.dataset.chapter}"]`);
+    if (!show) { detail.hidden = true; row.classList.remove("open"); }
+  });
+}
+
+function chapterRowHtml(subj, ch, idx, st) {
+  const status = chapterStatus(st);
+  const study = st.studyViews > 0
+    ? `<span class="pd-check">✓</span> ${st.studyViews}×`
+    : `<span class="pd-muted">—</span>`;
+
+  return `
+    <div class="pd-row" data-chapter="${ch.id}" data-started="${st.attempts.length > 0 ? 1 : 0}" tabindex="0">
+      <span class="pd-cell-chapter">
+        <span class="pd-num">${idx + 1}</span>
+        <span class="pd-chapter-name">${ch.name}</span>
+        <span class="mastery-chip ${status.cls}">${status.label}</span>
+      </span>
+      <span data-label="Study guide">${study}</span>
+      <span data-label="Quick Check">${scoreText(st.mini)}</span>
+      <span data-label="Chapter Quiz">${scoreText(st.quiz)}${st.quizTries > 1 ? ` <span class="pd-muted">×${st.quizTries}</span>` : ""}</span>
+      <span data-label="Last activity" class="pd-muted">${st.last ? formatDate(st.last) : "—"}</span>
+    </div>
+    <div class="pd-detail" data-for="${ch.id}" hidden>
+      ${chapterDetailHtml(subj, ch, st)}
+    </div>
+  `;
+}
+
+function chapterDetailHtml(subj, ch, st) {
+  const missed = {};
+  for (const a of st.attempts) {
+    for (const m of a.missed || []) {
+      const k = m.question;
+      if (!missed[k]) missed[k] = { count: 0, correct: m.correctAnswer, explanation: m.explanation };
+      missed[k].count++;
+    }
+  }
+  const missedList = Object.entries(missed).sort((a, b) => b[1].count - a[1].count);
+
+  return `
+    <div class="pd-detail-grid">
+      <div>
+        <h4>History</h4>
+        ${st.attempts.length === 0 ? `<div class="pd-empty">Not started yet.</div>` : `
+          <ul class="pd-feed compact">
+            ${st.attempts.map(a => `
+              <li>
+                <span class="pd-feed-what">${activityLabel(a)}</span>
+                <span class="pd-feed-score">${isScored(a) ? scoreText(a.percent) : ""}</span>
+                <span class="pd-feed-when">${formatDate(a.timestamp)}${a.duration ? ` · ${formatDuration(a.duration)}` : ""}</span>
+              </li>
+            `).join("")}
+          </ul>
+        `}
+      </div>
+      <div>
+        <h4>Missed questions</h4>
+        ${missedList.length === 0
+          ? `<div class="pd-empty">${st.attempts.some(isQuiz) ? "None missed. 🎉" : "No quizzes yet."}</div>`
+          : missedList.map(([q, d]) => `
+            <div class="pd-missed">
+              <div>${q}${d.count > 1 ? ` <span class="pd-missed-count">missed ${d.count}×</span>` : ""}</div>
+              <div class="pd-missed-ans">Answer: <strong>${d.correct}</strong></div>
+            </div>
+          `).join("")}
+      </div>
+    </div>
+    <button class="pd-open-chapter" data-subject="${subj.id}" data-chapter="${ch.id}">Open this chapter →</button>
+  `;
+}
+
+function hasGeneratedHomework(subj) {
+  return subj.chapters.some(c => c.skills && c.skills.some(s => s.generator));
+}
+
+/**
+ * Math homework: the lesson he's on now and how far along it is.
+ */
+function homeworkCardHtml(subj, meta, attempts) {
+  const chapters = subj.chapters.filter(c => c.skills && c.skills.length > 0);
+  let curChapter = meta ? chapters.find(c => c.id === meta.chapterId) : null;
+  let curSkill = curChapter ? curChapter.skills.find(s => s.key === meta.skillKey) : null;
+  const started = !!(curChapter && curSkill);
+  if (!started) {
+    curChapter = chapters[0];
+    curSkill = curChapter.skills[0];
+  }
+  const passedNow = started ? (meta.sessionsPassed || 0) : 0;
+  const triedNow = started ? (meta.sessionsAttempted || 0) : 0;
+  const hw = attempts.filter(a => a.subject === subj.id && a.type === "homework");
+  const last = hw[0];
+
+  return `
+    <section class="pd-section">
+      <div class="mastery-now">
+        <div class="mastery-now-label">${started ? "Daily homework: working on" : "Daily homework starts with"}</div>
+        <div class="mastery-now-skill">${curSkill.label}</div>
+        <div class="mastery-now-chapter">${curChapter.name}</div>
+        ${started ? `
+          <div class="mastery-now-stars">
+            ${starsInline(Math.min(passedNow, SESSIONS_REQUIRED))}
+            <span>${passedNow}/${SESSIONS_REQUIRED} passed · ${triedNow} tried${last ? ` · last ${formatDate(last.timestamp)}` : ""}</span>
+          </div>
+        ` : ""}
+        <div class="pd-note" style="margin-top:8px;">
+          Each lesson needs ${SESSIONS_REQUIRED} sessions at ${PASSING_THRESHOLD}%+. To change it, open a chapter and use the yellow Parent box.
+          See every sheet in the Homework tab.
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+/* ==========================================================
+   Settings tab: data export / import / clear, account
+   ========================================================== */
+
+function renderSettings(content, ctx, session) {
+  const { mainEl, subjects } = ctx;
+  const card = document.createElement("div");
+  card.className = "card";
+  card.style.borderLeftColor = "var(--primary-purple)";
+  card.innerHTML = `
+    <h3>💾 Data</h3>
+    <p style="color:#666; font-size:0.95em;">All homework, quiz, and study activity is saved to the cloud.</p>
     <div class="btn-row">
       <button class="btn-primary" id="btnExport">📥 Export Data (JSON)</button>
       <button class="btn-secondary" id="btnImport">📤 Import Data</button>
@@ -139,43 +578,10 @@ export async function renderParentDashboard(mainEl, subjects) {
     </div>
     <div id="roleIndicatorWrap" style="margin-top:14px;"></div>
   `;
-  mainEl.innerHTML = "";
-  mainEl.appendChild(headerCard);
-
-  // Render role indicator + sign out
-  renderRoleIndicator(
-    headerCard.querySelector("#roleIndicatorWrap"),
-    session
-  );
-
-  wireDashboardActions(headerCard, mainEl, subjects);
-
-  if (attempts.length === 0) {
-    const empty = document.createElement("div");
-    empty.className = "card";
-    empty.innerHTML = `<div class="empty-state">
-      No attempts yet. Once practice starts, results show up here.
-    </div>`;
-    mainEl.appendChild(empty);
-    await renderResetLocksSection(mainEl);
-    await renderRewardsSection(mainEl, subjects);
-    await renderSkillMastery(mainEl, subjects, attempts);
-    return;
-  }
-
-  await renderResetLocksSection(mainEl);
-  renderOverallStats(mainEl, attempts);
-  await renderRewardsSection(mainEl, subjects);
-  await renderSkillMastery(mainEl, subjects, attempts);
-  await renderHomeworkHistory(mainEl, subjects, attempts);
-  renderChapterPerformance(mainEl, attempts, subjects);
-  renderRecentAttempts(mainEl, attempts);
-  renderMostMissed(mainEl, attempts);
+  content.appendChild(card);
+  renderRoleIndicator(card.querySelector("#roleIndicatorWrap"), session);
+  wireDashboardActions(card, mainEl, subjects);
 }
-
-/* ==========================================================
-   Action buttons
-   ========================================================== */
 
 function wireDashboardActions(headerCard, mainEl, subjects) {
   headerCard.querySelector("#btnExport").addEventListener("click", async () => {
@@ -240,324 +646,9 @@ function wireDashboardActions(headerCard, mainEl, subjects) {
   });
 }
 
-/* ==========================================================
-   1. Overall stats
-   ========================================================== */
-
-function renderOverallStats(mainEl, attempts) {
-  const totalAttempts = attempts.length;
-  const totalCorrect = attempts.reduce((s, a) => s + a.score, 0);
-  const totalQuestions = attempts.reduce((s, a) => s + a.total, 0);
-  const overallPct = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
-  const totalTime = attempts.reduce((s, a) => s + (a.duration || 0), 0);
-  const timeStr = totalTime > 3600
-    ? Math.floor(totalTime / 3600) + "h " + Math.floor((totalTime % 3600) / 60) + "m"
-    : Math.floor(totalTime / 60) + "m " + (totalTime % 60) + "s";
-
-  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  const last7 = attempts.filter(a => new Date(a.timestamp).getTime() >= sevenDaysAgo);
-  const last7Pct = last7.length > 0
-    ? Math.round(last7.reduce((s, a) => s + a.percent, 0) / last7.length)
-    : 0;
-
-  const card = document.createElement("div");
-  card.className = "card";
-  card.innerHTML = `
-    <h3>📈 Overall Stats</h3>
-    <div class="stat-grid">
-      <div class="stat-box">
-        <div class="stat-value">${totalAttempts}</div>
-        <div class="stat-label">Total Attempts</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-value">${overallPct}%</div>
-        <div class="stat-label">Overall Average</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-value">${last7Pct}%</div>
-        <div class="stat-label">Last 7 Days Avg</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-value">${timeStr}</div>
-        <div class="stat-label">Total Practice Time</div>
-      </div>
-    </div>
-  `;
-  mainEl.appendChild(card);
-}
 
 /* ==========================================================
-   2. Homework lessons by subject
-   ========================================================== */
-
-// Remembers which subject tab is open between dashboard refreshes
-let activeMasteryTab = null;
-
-async function renderSkillMastery(mainEl, subjects, attempts) {
-  const subjList = Object.values(subjects || {}).filter(s => s.chapters && s.chapters.length > 0);
-
-  const card = document.createElement("div");
-  card.className = "card mastery-card";
-  card.style.borderLeftColor = "var(--primary-blue)";
-
-  if (subjList.length === 0) {
-    card.innerHTML = `<h3>🎯 Progress by Subject</h3><div class="empty-state">No chapters found.</div>`;
-    mainEl.appendChild(card);
-    return;
-  }
-
-  // Real results per skill, from the saved homework attempts
-  const statsBySkill = {};
-  for (const a of attempts || []) {
-    if (a.type !== "homework" || !a.skillKey) continue;
-    const k = `${a.subject}|${a.skillKey}`;
-    const st = statsBySkill[k] || (statsBySkill[k] = { tries: 0, passed: 0, best: 0, last: null });
-    st.tries++;
-    if ((a.percent || 0) >= PASSING_THRESHOLD) st.passed++;
-    st.best = Math.max(st.best, a.percent || 0);
-    if (!st.last || a.timestamp > st.last) st.last = a.timestamp;
-  }
-
-  const panels = [];
-  for (const subj of subjList) {
-    let meta = null;
-    try {
-      meta = await Storage.getMeta(`skillProgress_${subj.id}`);
-    } catch (err) {
-      console.warn("Could not read meta for", subj.id, err);
-    }
-    // Only Math has generated homework; the other subjects are
-    // studied through each chapter's Quick Check and Chapter Quiz.
-    panels.push(hasGeneratedHomework(subj)
-      ? buildMasteryPanel(subj, meta, statsBySkill)
-      : buildQuizPanel(subj, attempts));
-  }
-
-  if (!activeMasteryTab || !subjList.some(s => s.id === activeMasteryTab)) {
-    activeMasteryTab = subjList[0].id;
-  }
-
-  card.innerHTML = `
-    <h3>🎯 Progress by Subject</h3>
-    <p class="mastery-intro">
-      Math: each homework lesson needs ${SESSIONS_REQUIRED} passing sessions (${PASSING_THRESHOLD}%+) before moving on.
-      To change it, open a chapter and use the yellow Parent box at the top.
-      Science and History: progress comes from each chapter's Quick Check and Chapter Quiz.
-    </p>
-    <div class="mastery-tabs" role="tablist">
-      ${panels.map(p => `
-        <button class="mastery-tab ${p.id === activeMasteryTab ? "active" : ""}" data-tab="${p.id}" role="tab">
-          ${p.icon} ${p.name}
-          <span class="mastery-tab-count">${p.doneCount}/${p.totalCount}</span>
-        </button>
-      `).join("")}
-    </div>
-    ${panels.map(p => `
-      <div class="mastery-panel" data-panel="${p.id}" ${p.id === activeMasteryTab ? "" : "hidden"}>
-        ${p.html}
-      </div>
-    `).join("")}
-  `;
-  mainEl.appendChild(card);
-
-  card.querySelectorAll(".mastery-tab").forEach(btn => {
-    btn.addEventListener("click", () => {
-      activeMasteryTab = btn.dataset.tab;
-      card.querySelectorAll(".mastery-tab").forEach(b => b.classList.toggle("active", b === btn));
-      card.querySelectorAll(".mastery-panel").forEach(p => { p.hidden = p.dataset.panel !== activeMasteryTab; });
-    });
-  });
-
-  card.querySelectorAll(".mastery-open-chapter").forEach(btn => {
-    btn.addEventListener("click", () => {
-      if (window.App && window.App.openSubject) {
-        window.App.openSubject(btn.dataset.subject, btn.dataset.chapter);
-      }
-    });
-  });
-}
-
-function hasGeneratedHomework(subj) {
-  return subj.chapters.some(c => c.skills && c.skills.some(s => s.generator));
-}
-
-/**
- * Builds a quiz-based subject's panel (Science, History): the chapter
- * he studied most recently, then every chapter with its best
- * Quick Check and Chapter Quiz scores.
- */
-function buildQuizPanel(subj, attempts) {
-  const QUIZ_PASS = 80; // same bar that unlocks the Chapter Quiz
-  const quizAttempts = (attempts || []).filter(a =>
-    a.subject === subj.id && (a.type === "mini" || a.type === "chapter")
-  );
-
-  const byChapter = {};
-  for (const a of quizAttempts) {
-    const st = byChapter[a.chapter] || (byChapter[a.chapter] = { mini: null, quiz: null, tries: 0, last: null });
-    st.tries++;
-    const key = a.type === "mini" ? "mini" : "quiz";
-    st[key] = Math.max(st[key] ?? 0, a.percent || 0);
-    if (!st.last || a.timestamp > st.last) st.last = a.timestamp;
-  }
-
-  // The chapter he studied most recently
-  let latest = null;
-  for (const ch of subj.chapters) {
-    const st = byChapter[ch.id];
-    if (st && (!latest || st.last > byChapter[latest.id].last)) latest = ch;
-  }
-
-  const score = (v) => v === null ? "not taken" : `${v}%`;
-  let passedCount = 0;
-
-  const rows = subj.chapters.map(ch => {
-    const st = byChapter[ch.id];
-    const passed = st && st.quiz !== null && st.quiz >= QUIZ_PASS;
-    if (passed) passedCount++;
-
-    let chip;
-    if (passed) chip = `<span class="mastery-chip done">✓ Passed</span>`;
-    else if (st) chip = `<span class="mastery-chip tried">Studying</span>`;
-    else chip = `<span class="mastery-chip none">Not started</span>`;
-
-    return `
-      <div class="quiz-chapter-row ${latest && ch.id === latest.id ? "current" : ""}">
-        ${chip}
-        <span class="quiz-chapter-name">${ch.name}</span>
-        <span class="quiz-chapter-scores">
-          ${st ? `Quick Check ${score(st.mini)} · Quiz ${score(st.quiz)} · ${formatDate(st.last)}` : ""}
-        </span>
-        <button class="mastery-open-chapter" data-subject="${subj.id}" data-chapter="${ch.id}">Open →</button>
-      </div>
-    `;
-  }).join("");
-
-  const latestSt = latest ? byChapter[latest.id] : null;
-  const nowHtml = latest ? `
-    <div class="mastery-now">
-      <div class="mastery-now-label">Studied most recently</div>
-      <div class="mastery-now-skill">${latest.name}</div>
-      <div class="mastery-now-chapter">
-        Best Quick Check ${score(latestSt.mini)} · Best Chapter Quiz ${score(latestSt.quiz)} ·
-        ${latestSt.tries} ${latestSt.tries === 1 ? "try" : "tries"} · last ${formatDate(latestSt.last)}
-      </div>
-    </div>
-  ` : `
-    <div class="mastery-now">
-      <div class="mastery-now-label">Not started yet</div>
-      <div class="mastery-now-chapter">No ${subj.name} quizzes taken yet.</div>
-    </div>
-  `;
-
-  return {
-    id: subj.id,
-    name: subj.name,
-    icon: subj.icon,
-    doneCount: passedCount,
-    totalCount: subj.chapters.length,
-    html: nowHtml + `<div class="quiz-chapter-list">${rows}</div>`
-  };
-}
-
-/**
- * Builds one subject's panel: the lesson he's on now, then every
- * chapter with its lessons and real homework results.
- */
-function buildMasteryPanel(subj, meta, statsBySkill) {
-  const chapters = subj.chapters.filter(c => c.skills && c.skills.length > 0);
-
-  // Where homework is now. With no saved progress, homework starts
-  // at the first lesson the first time he opens it.
-  let curChapter = meta ? chapters.find(c => c.id === meta.chapterId) : null;
-  let curSkill = curChapter ? curChapter.skills.find(s => s.key === meta.skillKey) : null;
-  const started = !!(curChapter && curSkill);
-  if (!started) {
-    curChapter = chapters[0];
-    curSkill = curChapter.skills[0];
-  }
-  const curPassed = started ? (meta.sessionsPassed || 0) : 0;
-  const curTried = started ? (meta.sessionsAttempted || 0) : 0;
-
-  let doneCount = 0;
-  let totalCount = 0;
-
-  const chapterHtml = chapters.map(ch => {
-    const isCurChapter = ch.id === curChapter.id;
-    let chDone = 0;
-
-    const rows = ch.skills.map(skill => {
-      totalCount++;
-      const st = statsBySkill[`${subj.id}|${skill.key}`];
-      const isCurrent = isCurChapter && skill.key === curSkill.key;
-      const done = st && st.passed >= SESSIONS_REQUIRED;
-      if (done) { chDone++; doneCount++; }
-
-      let chip;
-      if (isCurrent) chip = started
-        ? `<span class="mastery-chip now">▶ Now</span>`
-        : `<span class="mastery-chip now">Up next</span>`;
-      else if (done) chip = `<span class="mastery-chip done">✓ Done</span>`;
-      else if (st) chip = `<span class="mastery-chip tried">Practiced</span>`;
-      else chip = `<span class="mastery-chip none">Not started</span>`;
-
-      const detail = st
-        ? `${st.passed} passed of ${st.tries} · best ${st.best}% · ${formatDate(st.last)}`
-        : "";
-
-      return `
-        <li class="mastery-skill ${isCurrent ? "current" : ""}">
-          ${chip}
-          <span class="mastery-skill-label">${skill.label}</span>
-          ${detail ? `<span class="mastery-skill-detail">${detail}</span>` : ""}
-        </li>
-      `;
-    }).join("");
-
-    const pct = Math.round((chDone / ch.skills.length) * 100);
-    return `
-      <details class="mastery-chapter" ${isCurChapter ? "open" : ""}>
-        <summary>
-          <span class="mastery-chapter-name">${isCurChapter ? "▶ " : ""}${ch.name}</span>
-          <span class="mastery-chapter-progress">
-            <span class="mastery-bar"><span style="width:${pct}%"></span></span>
-            ${chDone}/${ch.skills.length}
-          </span>
-        </summary>
-        <ul class="mastery-skill-list">${rows}</ul>
-        <button class="mastery-open-chapter" data-subject="${subj.id}" data-chapter="${ch.id}">
-          Open chapter →
-        </button>
-      </details>
-    `;
-  }).join("");
-
-  const nowHtml = `
-    <div class="mastery-now">
-      <div class="mastery-now-label">${started ? "Working on now" : "Not started yet. Homework will begin with"}</div>
-      <div class="mastery-now-skill">${curSkill.label}</div>
-      <div class="mastery-now-chapter">${curChapter.name}</div>
-      ${started ? `
-        <div class="mastery-now-stars">
-          ${starsInline(Math.min(curPassed, SESSIONS_REQUIRED))}
-          <span>${curPassed}/${SESSIONS_REQUIRED} passed · ${curTried} tried</span>
-        </div>
-      ` : ""}
-    </div>
-  `;
-
-  return {
-    id: subj.id,
-    name: subj.name,
-    icon: subj.icon,
-    doneCount,
-    totalCount,
-    html: nowHtml + chapterHtml
-  };
-}
-
-/* ==========================================================
-   3. Homework history with answer key
+   Homework tab: history with answer key
    ========================================================== */
 
 async function renderHomeworkHistory(mainEl, subjects, attempts) {
@@ -660,160 +751,10 @@ function renderHomeworkAnswerKey(container, attempt) {
 }
 
 /* ==========================================================
-   4. Quiz performance by chapter
+   Rewards tab (points + redemptions)
    ========================================================== */
 
-function renderChapterPerformance(mainEl, attempts, subjects) {
-  const card = document.createElement("div");
-  card.className = "card";
-
-  let html = `<h3>📚 Quiz Performance by Chapter</h3>`;
-
-  Object.values(subjects || {}).forEach(subj => {
-    if (!subj.chapters || subj.chapters.length === 0) return;
-
-    const hasAny = subj.chapters.some(ch =>
-      attempts.some(a => a.subject === subj.id && a.chapter === ch.id &&
-        (a.type === "chapter" || a.type === "mini"))
-    );
-    if (!hasAny) return;
-
-    html += `<div style="margin-top: 20px;">
-      <div style="font-weight: bold; font-size: 1.05em; color: var(--primary-purple); margin-bottom: 12px;">
-        ${subj.icon} ${subj.name}
-      </div>`;
-
-    subj.chapters.forEach(ch => {
-      const chAttempts = attempts.filter(a =>
-        a.subject === subj.id && a.chapter === ch.id &&
-        (a.type === "chapter" || a.type === "mini")
-      );
-
-      if (chAttempts.length === 0) {
-        html += `<div class="topic-row">
-          <div class="topic-name">${ch.name}
-            <span style="color:#999; font-weight:normal; font-size:0.85em;">— no attempts</span>
-          </div>
-          <div class="topic-bar"><div class="topic-bar-fill" style="width:0%; background:#CCC;"></div></div>
-        </div>`;
-        return;
-      }
-
-      const avg = Math.round(chAttempts.reduce((s, a) => s + a.percent, 0) / chAttempts.length);
-      const color = avg >= 80 ? "#2ECC71" : (avg >= 60 ? "#F1C40F" : "#E74C3C");
-      html += `<div class="topic-row">
-        <div class="topic-name">${ch.name}
-          <span style="font-weight:normal; color:#666; font-size:0.9em;">
-            — avg ${avg}% (${chAttempts.length} attempts)
-          </span>
-        </div>
-        <div class="topic-bar">
-          <div class="topic-bar-fill" style="width:${avg}%; background:${color};">${avg}%</div>
-        </div>
-      </div>`;
-    });
-
-    html += `</div>`;
-  });
-
-  if (html === `<h3>📚 Quiz Performance by Chapter</h3>`) {
-    html += `<p style="color:#666; font-style:italic;">No quiz attempts yet.</p>`;
-  }
-
-  card.innerHTML = html;
-  mainEl.appendChild(card);
-}
-
-/* ==========================================================
-   5. Recent attempts
-   ========================================================== */
-
-function renderRecentAttempts(mainEl, attempts) {
-  const card = document.createElement("div");
-  card.className = "card";
-
-  const recent = attempts.slice(0, 25);
-  let html = `<h3>🕐 Recent Activity (last 25)</h3>
-    <table class="data-table">
-      <thead><tr><th>When</th><th>Type</th><th>Score</th><th>Time</th></tr></thead>
-      <tbody>`;
-
-  recent.forEach(a => {
-    const cls = scoreClass(a.percent);
-    html += `<tr>
-      <td>${formatDate(a.timestamp)}</td>
-      <td>${typeLabel(a)}</td>
-      <td><span class="score-pill ${cls}">${a.score}/${a.total} (${a.percent}%)</span></td>
-      <td>${formatDuration(a.duration)}</td>
-    </tr>`;
-  });
-
-  html += `</tbody></table>`;
-  card.innerHTML = html;
-  mainEl.appendChild(card);
-}
-
-/* ==========================================================
-   6. Most-missed questions
-   ========================================================== */
-
-function renderMostMissed(mainEl, attempts) {
-  const missCounts = {};
-  attempts.forEach(a => {
-    (a.missed || []).forEach(m => {
-      const key = m.question;
-      if (!missCounts[key]) {
-        missCounts[key] = {
-          count: 0,
-          correct: m.correctAnswer,
-          explanation: m.explanation
-        };
-      }
-      missCounts[key].count++;
-    });
-  });
-
-  const topMissed = Object.entries(missCounts)
-    .sort((a, b) => b[1].count - a[1].count)
-    .slice(0, 10);
-
-  const card = document.createElement("div");
-  card.className = "card";
-  let html = `<h3>🎯 Most-Missed Questions</h3>`;
-
-  if (topMissed.length === 0) {
-    html += `<p style="color:#666; font-style:italic;">No missed questions recorded yet — great work!</p>`;
-  } else {
-    html += `<div class="missed-list">`;
-    topMissed.forEach(([q, data]) => {
-      html += `
-        <div class="missed-item">
-          <div class="missed-q">
-            ${q}
-            <span style="background:#F8D7DA; color:#721C24; padding:2px 8px;
-                         border-radius:10px; font-size:0.85em; margin-left:8px;">
-              missed ${data.count}×
-            </span>
-          </div>
-          <div class="missed-a">Correct answer:
-            <span class="correct-ans">${data.correct}</span>
-          </div>
-          ${data.explanation ? `<div class="missed-a" style="margin-top:4px;"><em>${data.explanation}</em></div>` : ""}
-        </div>
-      `;
-    });
-    html += `</div>`;
-  }
-
-  card.innerHTML = html;
-  mainEl.appendChild(card);
-}
-
-/* ==========================================================
-   7. Rewards section (points + redemptions)
-   ========================================================== */
-
-async function renderRewardsSection(mainEl, subjects) {
+async function renderRewardsSection(mainEl, subjects, rootEl = mainEl) {
   const rate = getRateInfo();
 
   let balance = 0;
@@ -950,7 +891,7 @@ async function renderRewardsSection(mainEl, subjects) {
       try {
         await approveRedemption(id, note);
         alert("✅ Approved. Points deducted.");
-        renderParentDashboard(mainEl, subjects || {});
+        renderParentDashboard(rootEl, subjects || {});
         // Simpler: reload the section
         //location.reload();
       } catch (err) {
@@ -967,7 +908,7 @@ async function renderRewardsSection(mainEl, subjects) {
       try {
         await denyRedemption(id, note);
         alert("❌ Denied. No points deducted.");
-        renderParentDashboard(mainEl, subjects);
+        renderParentDashboard(rootEl, subjects);
       } catch (err) {
         alert("Could not deny: " + err.message);
       }
@@ -976,7 +917,7 @@ async function renderRewardsSection(mainEl, subjects) {
 }
 
 /* ==========================================================
-   8. Reset Locks (parent control)
+   Settings tab: Reset Locks (parent control)
    Allows the parent to clear today's quiz/homework locks so
    a stuck or mis-scored activity can be retaken.
    ========================================================== */

@@ -19,6 +19,7 @@
 import { QuizEngine } from "./quiz-engine.js";
 import { Storage } from "./storage.js";
 import { getLock } from "./session-lock.js";
+import { getSession, isParent } from "./auth.js";
 
 const QUICK_CHECK_UNLOCK_THRESHOLD = 80; // % needed on Quick Check to unlock Chapter Quiz
 
@@ -184,7 +185,9 @@ function renderCurrentSection(container, state) {
  * Study Guide — renders chapter.studyGuideHtml
  */
 export function renderStudyGuideSection(container, ctx) {
-  const { chapter } = ctx;
+  const { subject, chapter } = ctx;
+  const openedAt = Date.now();
+  recordStudyView(subject, chapter, 0);
 
   container.innerHTML = `
     <div class="card">
@@ -197,8 +200,51 @@ export function renderStudyGuideSection(container, ctx) {
     </div>
   `;
 
-  container.querySelector("#studyNextBtn").addEventListener("click", ctx.onNext);
+  container.querySelector("#studyNextBtn").addEventListener("click", () => {
+    recordStudyView(subject, chapter, Math.round((Date.now() - openedAt) / 1000));
+    ctx.onNext();
+  });
 }
+
+/**
+ * Records that the kid opened a study guide, as a "study" attempt
+ * (no score, no points; the points trigger only counts mini/chapter).
+ * One row per chapter per day: later opens that day update it, and
+ * the time spent is kept when he moves on to the Quick Check.
+ * Parent visits aren't recorded.
+ */
+async function recordStudyView(subject, chapter, seconds) {
+  if (isParent(getSession())) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const id = `study-${subject.id}-${chapter.id}-${today}`;
+  try {
+    let duration = seconds;
+    if (seconds > 0) {
+      const previous = studyTimeToday[id] || 0;
+      duration = previous + seconds;
+      studyTimeToday[id] = duration;
+    } else {
+      duration = studyTimeToday[id] || 0;
+    }
+    await Storage.saveAttempt({
+      id,
+      type: "study",
+      subject: subject.id,
+      subjectName: subject.name,
+      chapter: chapter.id,
+      chapterName: chapter.name,
+      score: 0,
+      total: 0,
+      percent: 0,
+      duration: duration || null
+    });
+  } catch (err) {
+    console.warn("Could not record study guide view:", err);
+  }
+}
+
+// Seconds spent per study row today, so repeat visits add up
+const studyTimeToday = {};
 
 /**
  * Quick Check — 5-question mini-check, awards points on complete.

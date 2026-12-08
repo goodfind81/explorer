@@ -19,6 +19,7 @@
 <div id="homeView" class="view" style="display:none;">
 
   <header class="home-header">
+    <button class="header-parent-btn parent-only" onclick="App.showParentDashboard()">📊 Parent<span class="hpb-long"> Dashboard</span></button>
     <h1>🎒 4th Grade Explorer</h1>
     <p>What are we learning today?</p>
   </header>
@@ -29,7 +30,6 @@
 
   <footer class="app-footer">
     <div id="roleIndicator" class="role-indicator-wrap"></div>
-    <button class="nav-btn parent parent-only" onclick="App.showParentDashboard()">📊 Parent Dashboard</button>
   </footer>
 
 </div>
@@ -42,6 +42,7 @@
   <header class="subject-header">
     <button class="back-home-btn" onclick="App.goHome()">← Home</button>
     <h1 id="subjectTitle">Subject</h1>
+    <button class="header-parent-btn parent-only" onclick="App.showParentDashboard()">📊 Parent<span class="hpb-long"> Dashboard</span></button>
   </header>
 
   <nav class="subject-toolbar">
@@ -68,7 +69,6 @@
 
   <footer class="app-footer">
     <div id="roleIndicator" class="role-indicator-wrap"></div>
-    <button class="nav-btn parent parent-only" onclick="App.showParentDashboard()">📊 Parent Dashboard</button>
   </footer>
 
 </div>
@@ -81,6 +81,7 @@
   <header class="subject-header">
     <button class="back-home-btn" onclick="App.backFromHomework()">← Back</button>
     <h1 id="homeworkTitle">Today's Homework</h1>
+    <button class="header-parent-btn parent-only" onclick="App.showParentDashboard()">📊 Parent<span class="hpb-long"> Dashboard</span></button>
   </header>
 
   <main id="homeworkContent">
@@ -89,7 +90,6 @@
 
   <footer class="app-footer">
     <div id="roleIndicator" class="role-indicator-wrap"></div>
-    <button class="nav-btn parent parent-only" onclick="App.showParentDashboard()">📊 Parent Dashboard</button>
   </footer>
 
 </div>
