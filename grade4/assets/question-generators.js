@@ -2127,3 +2127,81 @@ export function divideDecimalPowerOf10(opts = {}) {
   const choices = shuffleArray(opts4);
   return { question, options: choices, correct: choices.indexOf(quotient), explanation };
 }
+
+const DECIMAL_QUOTIENT_STORIES = [
+  (a, b) => `A board is ${a} centimeters long. It is cut into ${b} equal pieces. About how long is each piece?`,
+  (a, b) => `A hiking trail is ${a} kilometers long. Ana hikes it in ${b} equal parts. About how long is each part?`,
+  (a, b) => `A ribbon is ${a} inches long. Mia cuts it into ${b} equal pieces. About how long is each piece?`,
+  (a, b) => `A team of ${b} runners ran ${a} miles in a relay. Each ran the same distance. About how far did each runner go?`
+];
+
+/** Random decimal near `whole` (whole*100 + offset, 1 or 2 places), formatted. */
+function decimalNear(whole, maxOff) {
+  const places = pick([1, 2]);
+  let off;
+  do {
+    off = randInt(-maxOff, maxOff);
+    if (places === 1) off = Math.trunc(off / 10) * 10; // trunc keeps |off| ≤ maxOff (never x.5)
+  } while (off === 0 || whole * 100 + off <= 0);
+  return formatScaled(...shiftScaled(whole * 100 + off, 2, 0));
+}
+
+/**
+ * Estimate a decimal quotient (Lesson 6-2), two ways:
+ *  - rounding: round both numbers to the nearest whole number, then divide
+ *    (28.4 ÷ 9.5 → 28 ÷ 10 = 2.8). Rounded divisors are 2, 4, 5, 8 or 10
+ *    so the quotient always ends (at most 3 decimal places).
+ *  - compatible numbers: built from a basic fact (28.4 ÷ 9.5 → 27 ÷ 9 = 3).
+ *    The typed version names the compatible numbers so there's one answer.
+ * Scaled integers throughout, so there's no float noise.
+ */
+export function estimateDecimalQuotient(opts = {}) {
+  const mc = opts.multipleChoice !== false;
+  const mode = opts.mode || (Math.random() < 0.5 ? "rounding" : "compatible");
+
+  if (mode === "rounding") {
+    const R = pick([2, 4, 5, 8, 10]);
+    const W = randInt(R + 1, R * 12);
+    const dividend = decimalNear(W, 49);           // rounds to W
+    const divisor = decimalNear(R, 40);            // rounds to R
+    const q3 = (W * 1000) / R;                     // exact: R divides 1000
+    const est = formatScaled(...shiftScaled(q3, 3, 0));
+    const question = `Estimate ${dividend} ÷ ${divisor} by rounding each number to the nearest whole number.`;
+    const explanation = `Round ${dividend} to ${W} and ${divisor} to ${R}. Then divide: ${W} ÷ ${R} = ${est}.`;
+    if (!mc) return { question, answer: est, explanation };
+    const opts4 = [est];
+    for (const [n, d] of [shiftScaled(q3, 3, 1), shiftScaled(q3, 3, -1), shiftScaled(q3 + 1000, 3, 0), shiftScaled(q3 + 1000, 3, 1)]) {
+      const w = formatScaled(n, d);
+      if (d <= 4 && !opts4.includes(w) && opts4.length < 4) opts4.push(w);
+    }
+    const choices = shuffleArray(opts4);
+    return { question, options: choices, correct: choices.indexOf(est), explanation };
+  }
+
+  // compatible numbers
+  const story = Math.random() < 0.35;
+  const d = story ? randInt(3, 9) : pick([3, 4, 5, 6, 7, 8, 9, 11, 12]);
+  const q = randInt(2, 12);
+  const s = pick([1, 1, 10]);
+  const C = d * q * s;
+  const dividend = decimalNear(C, Math.max(10, Math.floor(d * s * 100 * 0.3)));
+  const divisor = story || Math.random() < 0.3 ? String(d) : decimalNear(d, 40);
+  const est = q * s;
+  const fC = formatNumber(C), fE = formatNumber(est);
+  const base = story
+    ? pick(DECIMAL_QUOTIENT_STORIES)(dividend, d)
+    : `Use compatible numbers to estimate ${dividend} ÷ ${divisor}.`;
+  const divisorNote = divisor === String(d) ? "" : ` and ${divisor} is close to ${d}`;
+  const explanation = `Find compatible numbers that are easy to divide: ${dividend} is close to ${fC}${divisorNote}. ` +
+    `${fC} ÷ ${d} = ${fE}. So ${dividend} ÷ ${divisor} is about ${fE}.`;
+  if (!mc) return { question: `${base} (Use ${fC} ÷ ${d}.)`, answer: fE, explanation };
+  const wrong = [];
+  // Place-value distractors only: a nearby whole number could also come from
+  // a different (still sensible) pair of compatible numbers.
+  for (const w of [est * 10, est / 10, est * 100, est * 1000]) {
+    if (Number.isInteger(w) && w > 0 && w !== est && !wrong.includes(w) && wrong.length < 3) wrong.push(w);
+  }
+  const answer = `About ${fE}`;
+  const choices = shuffleArray([answer, ...wrong.map(w => `About ${formatNumber(w)}`)]);
+  return { question: base, options: choices, correct: choices.indexOf(answer), explanation };
+}
