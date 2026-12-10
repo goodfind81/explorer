@@ -23,7 +23,8 @@ import {
   supaGet,
   supaInsert,
   supaPatch,
-  FAMILY_ID
+  FAMILY_ID,
+  localDate
 } from "./supabase-config.js";
 
 /* ==========================================================
@@ -122,7 +123,7 @@ export async function getCurrentStreak() {
     if (rows.length === 0) return 0;
 
     const dates = new Set();
-    rows.forEach(r => dates.add(r.timestamp.slice(0, 10)));
+    rows.forEach(r => dates.add(localDate(r.timestamp)));
 
     const today = new Date();
     let check = new Date(today);
@@ -207,10 +208,11 @@ export async function getRecentLedger(limit = 20) {
 }
 
 export async function getPointsToday() {
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
   try {
     const rows = await supaGet(
-      `points_ledger?family_id=eq.${encodeURIComponent(FAMILY_ID)}&points=gt.0&timestamp=gte.${today}T00:00:00&select=points`
+      `points_ledger?family_id=eq.${encodeURIComponent(FAMILY_ID)}&points=gt.0&timestamp=gte.${midnight}&select=points`
     );
     return rows.reduce((sum, r) => sum + (r.points || 0), 0);
   } catch (err) {

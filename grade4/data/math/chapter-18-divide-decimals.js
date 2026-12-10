@@ -11,6 +11,13 @@
    Review). Estimate by rounding to the nearest whole number or by
    using compatible numbers; check if an estimate is reasonable.
    Adds the estimateDecimalQuotient generator.
+   Lesson 6-3: Dividing Decimals by a 1-Digit Whole Number (12/9) —
+   from the Lesson 6-3 / Dividing Decimals Intro slides, the 12.9 HW
+   (front: "Dividing Decimals", back: "Decimals - long division") and
+   the 6-3 Do Now (Daily Review). Divide as whole numbers, then give
+   the quotient as many decimal places as the dividend; write zeros at
+   the end when you run out of digits.
+   Adds the divideDecimalByWhole generator.
    ========================================================== */
 
 export const chapter = {
@@ -20,7 +27,7 @@ export const chapter = {
 
   studyGuideHtml: `
     <h2>➗ Divide Decimals</h2>
-    <p>Topic 6 is all about dividing with decimals. It starts with a shortcut: when you divide by 10, 100 or 1,000, the digits stay the same and the <strong>decimal point moves to the left</strong>. Then it shows how to <strong>estimate</strong> a decimal quotient, so you know about how big the answer should be.</p>
+    <p>Topic 6 is all about dividing with decimals. It starts with a shortcut: when you divide by 10, 100 or 1,000, the digits stay the same and the <strong>decimal point moves to the left</strong>. Then it shows how to <strong>estimate</strong> a decimal quotient, so you know about how big the answer should be. Lesson 6-3 puts it together: <strong>divide a decimal by a whole number</strong> and put the decimal point in the right place.</p>
 
     <div class="study-guide">
       <div class="sg-row">
@@ -130,11 +137,65 @@ export const chapter = {
           The 12 pairs are the <strong>better value</strong> (less per pair).
         </div>
       </div>
+
+      <div class="sg-row">
+        <span class="sg-label">6-3 Key Idea 🔑</span>
+        <div class="sg-def" style="background:#E8F8F5; border-left-color: var(--accent-green);">
+          Divide the <strong>same way as whole numbers</strong>, but keep track of the decimal point. The decimal point in the quotient goes <strong>right above</strong> the decimal point in the dividend.<br><br>
+          <strong>Example: 4.8 ÷ 2</strong><br>
+          1. Divide 48 by 2 → <strong>24</strong><br>
+          2. 4.8 has <strong>one</strong> decimal place, so the quotient gets one decimal place.<br>
+          Final answer: <strong>2.4</strong>
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <span class="sg-label">6-3 Two Decimal Places ✌️</span>
+        <div class="sg-def">
+          <strong>Example: 6.36 ÷ 3</strong><br>
+          1. Divide 636 by 3 → <strong>212</strong><br>
+          2. 6.36 has <strong>two</strong> decimal places → the quotient gets two.<br>
+          Final answer: <strong>2.12</strong><br><br>
+          Try the class practice: 7.2 ÷ 3 = <strong>2.4</strong> • 5.04 ÷ 6 = <strong>0.84</strong> • 9.6 ÷ 4 = <strong>2.4</strong>
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <span class="sg-label">6-3 Out of Digits? Add a Zero 0️⃣</span>
+        <div class="sg-def" style="background:#FFF9C4;">
+          Sometimes there's still a remainder when you reach the last digit. Writing a zero at the end doesn't change a decimal's value (9.4 = 9.40), so add one and keep dividing.<br><br>
+          <strong>9.4 ÷ 4</strong> → 9.40 ÷ 4 → 940 ÷ 4 = 235 → <strong>2.35</strong><br>
+          <strong>0.87 ÷ 2</strong> → 0.870 ÷ 2 → <strong>0.435</strong><br>
+          <strong>8.3 ÷ 4</strong> → 8.300 ÷ 4 → <strong>2.075</strong>
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <span class="sg-label">6-3 Bigger Divisors 🔢</span>
+        <div class="sg-def">
+          The homework also divides by 2-digit numbers. Same steps!<br>
+          • 11.242 ÷ 22 = <strong>0.511</strong><br>
+          • 61.44 ÷ 60 = <strong>1.024</strong><br>
+          • 0.059 ÷ 59 = <strong>0.001</strong> (write zeros as placeholders)<br>
+          If the divisor is bigger than the whole-number part, the quotient starts with <strong>0.</strong>
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <span class="sg-label">6-3 Why the Decimal Point Matters ⚠️</span>
+        <div class="sg-def" style="background:#FCE8E8; border-left-color: var(--accent-red);">
+          Changing the decimal changes the value! <strong>2.4 is not the same as 24.</strong><br><br>
+          <strong>Check by multiplying:</strong> quotient × divisor should give the dividend.<br>
+          2.12 × 3 = 6.36 ✔ &nbsp; and for whole numbers too: 24,230 ÷ 5 = 4,846 because 4,846 × 5 = 24,230 ✔<br>
+          <strong>Estimate first:</strong> 6.36 ÷ 3 is about 6 ÷ 3 = 2, so 2.12 makes sense (21.2 doesn't).
+        </div>
+      </div>
     </div>
 
     <div class="highlight">
       <strong>Common Mistake:</strong> Moving the decimal point the wrong way. Dividing by 10, 100 or 1,000 makes a number <strong>smaller</strong>, so the point moves <strong>left</strong>. (Multiplying moves it right.) Quick check: 3,248.9 ÷ 1,000 should be much smaller than 3,248.9 → <strong>3.2489</strong>.<br><br>
-      <strong>Estimating mistake:</strong> Picking numbers that are hard to divide. For 25.1 ÷ 8, use <strong>24</strong> ÷ 8 = 3 (a basic fact), not 25 ÷ 8.
+      <strong>Estimating mistake:</strong> Picking numbers that are hard to divide. For 25.1 ÷ 8, use <strong>24</strong> ÷ 8 = 3 (a basic fact), not 25 ÷ 8.<br><br>
+      <strong>Dividing mistake:</strong> Forgetting the decimal point in the quotient. 4.8 ÷ 2 is <strong>2.4</strong>, not 24. Line the point up right above the dividend's point before you start.
     </div>
 
     <div class="fun-fact">
@@ -454,6 +515,160 @@ export const chapter = {
       options: ["About $100", "About $10", "About $1,000", "About $1"],
       correct: 0,
       explanation: "$3,982 is close to $4,000 and 38 is close to 40. 4,000 ÷ 40 = 100."
+    },
+    {
+      question: "What is 4.8 ÷ 2?",
+      options: ["2.4", "24", "0.24", "2.04"],
+      correct: 0,
+      explanation: "Divide 48 by 2 → 24. 4.8 has one decimal place, so the quotient has one: 2.4."
+    },
+    {
+      question: "What is 6.36 ÷ 3?",
+      options: ["2.12", "21.2", "0.212", "2.21"],
+      correct: 0,
+      explanation: "Divide 636 by 3 → 212. 6.36 has two decimal places, so the quotient has two: 2.12."
+    },
+    {
+      question: "What is 5.04 ÷ 6?",
+      options: ["0.84", "8.4", "0.084", "0.48"],
+      correct: 0,
+      explanation: "Divide 504 by 6 → 84. 5.04 has two decimal places, so the quotient has two: 0.84."
+    },
+    {
+      question: "What is 7.2 ÷ 3?",
+      options: ["2.4", "24", "0.24", "2.6"],
+      correct: 0,
+      explanation: "Divide 72 by 3 → 24. 7.2 has one decimal place, so the answer is 2.4."
+    },
+    {
+      question: "What is 0.84 ÷ 4?",
+      options: ["0.21", "2.1", "0.021", "0.24"],
+      correct: 0,
+      explanation: "Divide 84 by 4 → 21. 0.84 has two decimal places, so the quotient is 0.21."
+    },
+    {
+      question: "What is 2.7 ÷ 3?",
+      options: ["0.9", "9", "0.09", "0.3"],
+      correct: 0,
+      explanation: "Divide 27 by 3 → 9. 2.7 has one decimal place, so the quotient is 0.9."
+    },
+    {
+      question: "What is 9.4 ÷ 4?",
+      options: ["2.35", "2.3", "23.5", "0.235"],
+      correct: 0,
+      explanation: "4 doesn't divide 94 evenly, so write a zero: 9.4 = 9.40. 940 ÷ 4 = 235. Two decimal places → 2.35. Check: 2.35 × 4 = 9.4."
+    },
+    {
+      question: "What is 0.87 ÷ 2?",
+      options: ["0.435", "0.43", "4.35", "0.0435"],
+      correct: 0,
+      explanation: "Write a zero so you can keep dividing: 0.87 = 0.870. 870 ÷ 2 = 435. Three decimal places → 0.435."
+    },
+    {
+      question: "What is 0.94 ÷ 5?",
+      options: ["0.188", "1.88", "0.18", "0.0188"],
+      correct: 0,
+      explanation: "Write a zero: 0.94 = 0.940. 940 ÷ 5 = 188. Three decimal places → 0.188."
+    },
+    {
+      question: "What is 8.3 ÷ 4?",
+      options: ["2.075", "2.75", "20.75", "2.07"],
+      correct: 0,
+      explanation: "Write zeros: 8.3 = 8.300. 8,300 ÷ 4 = 2,075. Three decimal places → 2.075. Check: 2.075 × 4 = 8.3."
+    },
+    {
+      question: "Why can you write 9.4 as 9.40 when you divide?",
+      options: [
+        "A zero at the end of a decimal doesn't change its value",
+        "It makes the number 10 times bigger",
+        "Every decimal needs exactly two places",
+        "It moves the decimal point to the right"
+      ],
+      correct: 0,
+      explanation: "9.4 and 9.40 are equal (9 and 4 tenths = 9 and 40 hundredths). The extra zero just gives you another digit to keep dividing."
+    },
+    {
+      question: "What is 11.242 ÷ 22?",
+      options: ["0.511", "5.11", "0.0511", "0.512"],
+      correct: 0,
+      explanation: "11,242 ÷ 22 = 511. 11.242 has three decimal places, so the quotient is 0.511. Check: 0.511 × 22 = 11.242."
+    },
+    {
+      question: "What is 9.496 ÷ 8?",
+      options: ["1.187", "11.87", "0.1187", "1.178"],
+      correct: 0,
+      explanation: "9,496 ÷ 8 = 1,187. 9.496 has three decimal places → 1.187."
+    },
+    {
+      question: "What is 61.44 ÷ 60?",
+      options: ["1.024", "1.24", "10.24", "0.1024"],
+      correct: 0,
+      explanation: "Write a zero: 61.44 = 61.440. 61,440 ÷ 60 = 1,024. Three decimal places → 1.024."
+    },
+    {
+      question: "What is 0.059 ÷ 59?",
+      options: ["0.001", "0.01", "0.1", "1"],
+      correct: 0,
+      explanation: "59 ÷ 59 = 1. 0.059 has three decimal places, so write zeros as placeholders: 0.001."
+    },
+    {
+      question: "What is 50.301 ÷ 3?",
+      options: ["16.767", "167.67", "1.6767", "16.677"],
+      correct: 0,
+      explanation: "50,301 ÷ 3 = 16,767. 50.301 has three decimal places → 16.767. Estimate check: 51 ÷ 3 = 17."
+    },
+    {
+      question: "What is 1.853 ÷ 17?",
+      options: ["0.109", "0.19", "1.09", "0.0109"],
+      correct: 0,
+      explanation: "1,853 ÷ 17 = 109. 1.853 has three decimal places → 0.109. Check: 0.109 × 17 = 1.853."
+    },
+    {
+      question: "What is 99.198 ÷ 27?",
+      options: ["3.674", "36.74", "0.3674", "3.647"],
+      correct: 0,
+      explanation: "99,198 ÷ 27 = 3,674. 99.198 has three decimal places → 3.674. Estimate check: 100 ÷ 25 = 4, so about 4."
+    },
+    {
+      question: "Maya says 6.3 ÷ 3 = 21. What mistake did she make?",
+      options: [
+        "She forgot the decimal point. The answer is 2.1",
+        "She divided wrong. The answer is 3",
+        "She should have multiplied. The answer is 18.9",
+        "There is no mistake"
+      ],
+      correct: 0,
+      explanation: "63 ÷ 3 = 21, but 6.3 has one decimal place, so the quotient needs one too: 2.1. Changing the decimal changes the value!"
+    },
+    {
+      question: "How can you check that 24,230 ÷ 5 = 4,846 is correct?",
+      options: ["Multiply 4,846 × 5 and see if you get 24,230", "Add 4,846 + 5", "Subtract 24,230 − 5", "Divide 4,846 by 5"],
+      correct: 0,
+      explanation: "Multiplication undoes division. 4,846 × 5 = 24,230, so the quotient is correct."
+    },
+    {
+      question: "Rosa paid $154.48 for 8 DVDs that all cost the same. Which is the best estimate of the cost of each DVD?",
+      options: ["$19", "$14", "$22", "$25"],
+      correct: 0,
+      explanation: "$154.48 is close to $160, and 160 ÷ 8 = 20. The closest choice is $19. (Exactly: $154.48 ÷ 8 = $19.31.)"
+    },
+    {
+      question: "John painted 521 square feet in 4 days, the same amount each day. About how many square feet did he paint per day?",
+      options: ["About 130", "About 120", "About 140", "About 150"],
+      correct: 0,
+      explanation: "521 is close to 520, and 520 ÷ 4 = 130. About 130 square feet per day."
+    },
+    {
+      question: "A soccer team ordered 10 pizzas at $18.25 each and 20 sports drinks at $2.50 each, then left a $35 tip. How much did they spend in all?",
+      options: ["$267.50", "$232.50", "$217.50", "$55.75"],
+      correct: 0,
+      explanation: "Pizzas: 10 × $18.25 = $182.50. Drinks: 20 × $2.50 = $50. Total: $182.50 + $50 + $35 = $267.50."
+    },
+    {
+      question: "Which number is greater than 4.598 and less than 4.603?",
+      options: ["4.599", "4.597", "4.604", "4.7"],
+      correct: 0,
+      explanation: "Line up the decimal points: 4.598 < 4.599 < 4.603. The others are too small or too big."
     }
   ],
 
@@ -473,6 +688,14 @@ export const chapter = {
       args: {},
       remember: "Two ways to estimate: (1) round each number to the nearest whole number, then divide; (2) use compatible numbers — numbers close to the real ones that make a basic division fact.",
       workedExample: "Estimate 28.4 ÷ 9.5\nRounding: 28 ÷ 10 = 2.8\nCompatible numbers: 27 ÷ 9 = 3"
+    },
+    {
+      key: "divide-decimal-by-whole",
+      label: "Divide a decimal by a whole number",
+      generator: "divideDecimalByWhole",
+      args: {},
+      remember: "Divide as if they were whole numbers, then give the quotient as many decimal places as the dividend. The decimal point goes right above the dividend's point. Out of digits? Write a zero at the end (9.4 = 9.40) and keep dividing. Check by multiplying.",
+      workedExample: "4.8 ÷ 2 → 48 ÷ 2 = 24 → 2.4\n6.36 ÷ 3 → 636 ÷ 3 = 212 → 2.12\n9.4 ÷ 4 → 9.40 ÷ 4 → 940 ÷ 4 = 235 → 2.35"
     }
   ]
 };

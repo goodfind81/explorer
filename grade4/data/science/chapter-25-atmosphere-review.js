@@ -8,6 +8,11 @@
    The study guide has no answer key, so every answer here comes
    from what the class already taught in Chapters 17–24.
    Weather Maps due 12/8; Atmosphere Test 12/10.
+   12/9 addition: the in-class study guide review ("Battle of the
+   Brains: Atmosphere Edition" slides, which include the teacher's
+   answers). Adds a "Battle of the Brains" section and 8 quiz
+   questions on what each front brings, cumulonimbus storms and the
+   convection current that makes wind.
    ========================================================== */
 
 export const chapter = {
@@ -112,6 +117,19 @@ export const chapter = {
           • "Add rain around the <strong>correct</strong> pressure system" → put the rain around the <strong>L</strong>, not the H.<br>
           • "Warm front moving from Nebraska to Oklahoma" → bumps point <strong>south</strong>. "Cold front moving from the Atlantic Ocean to New Jersey" → triangles point <strong>west</strong>, toward land.<br>
           • Temperature bands get a color in the key (yellow = 80s, purple = 30s on the class maps).
+        </div>
+      </div>
+
+      <div class="sg-row">
+        <span class="sg-label">Battle of the Brains (12/9 review) 🧠</span>
+        <div class="sg-def" style="background:#F3E5F5;">
+          The class went over the study guide the day before the test. The teacher's answers added these details:<br>
+          • <strong>Cold front:</strong> the weather is likely <strong>raining</strong>, perhaps a <strong>storm</strong>. <strong>Behind</strong> a cold front come <strong>colder temperatures</strong>.<br>
+          • <strong>Warm front:</strong> may bring <strong>light showers</strong> and then <strong>warmer temperatures</strong>.<br>
+          • <strong>Stationary front:</strong> the two air masses are <strong>battling and not moving</strong>. There is probably some <strong>precipitation along the front line</strong>.<br>
+          • <strong>Cumulonimbus</strong> clouds cause <strong>storms</strong>, like the ones we see during <strong>monsoon season in Arizona</strong>. (<strong>Nimbus</strong> means dark clouds.)<br>
+          • <strong>High pressure (H):</strong> cold, dense air → usually <strong>clear skies and nice sunny weather</strong>. <strong>Low pressure (L):</strong> warm, wet air → usually <strong>cloudy skies, rain</strong>, and <strong>snow</strong> if it's cold enough. In the class diagram, <strong>rising air</strong> was marked <strong>L, WET</strong> and <strong>sinking air</strong> was marked <strong>H, DRY</strong>.<br>
+          • <strong>What causes wind?</strong> Warm air rises, and then the colder, denser air <strong>swoops in</strong>. That's a <strong>convection current</strong>!
         </div>
       </div>
     </div>
@@ -493,6 +511,64 @@ export const chapter = {
       options: ["North, South, East and West", "Where it is raining", "The temperature", "The high and low pressure systems"],
       correct: 0,
       explanation: "The compass rose shows the directions N, S, E and W, so you can tell which way the fronts are moving."
+    },
+    {
+      question: "What kind of temperatures come BEHIND a cold front?",
+      options: ["Colder temperatures", "Warmer temperatures", "The same temperatures", "Hot, dry desert heat"],
+      correct: 0,
+      explanation: "A cold front is cold air pushing in. Once it passes, the cold air mass is behind it, so temperatures get colder."
+    },
+    {
+      question: "What weather does a cold front likely bring as it passes?",
+      options: ["Rain, perhaps a storm", "Clear, sunny skies", "Light showers and then warmer temperatures", "No change at all"],
+      correct: 0,
+      explanation: "In the class review, the answer for a cold front was: the weather is likely raining, perhaps a storm."
+    },
+    {
+      question: "What weather may a warm front bring?",
+      options: ["Light showers and then warmer temperatures", "Heavy storms and then colder temperatures", "Snow for a whole week", "Clear skies with no clouds"],
+      correct: 0,
+      explanation: "A warm front may bring light showers and then warmer temperatures."
+    },
+    {
+      question: "At a stationary front, what is probably happening?",
+      options: [
+        "The two air masses are battling and not moving, with some precipitation along the front line",
+        "A cold front has caught up to a warm front and trapped it",
+        "Warm air is quickly pushing cold air away",
+        "The sky is always clear and sunny"
+      ],
+      correct: 0,
+      explanation: "Stationary means not moving. Neither air mass can push the other, so they \"battle\" in place, and there's probably some precipitation along the front."
+    },
+    {
+      question: "Which cloud causes storms like the ones during monsoon season in Arizona?",
+      options: ["Cumulonimbus", "Cirrus", "Stratus", "Cumulus"],
+      correct: 0,
+      explanation: "Cumulonimbus clouds are storm clouds. Nimbus means dark clouds."
+    },
+    {
+      question: "Complete the class answer: \"Warm air rises and then the colder, denser air ______.\"",
+      options: ["swoops in. That's a convection current!", "disappears into space", "turns into a cloud right away", "stops all the wind"],
+      correct: 0,
+      explanation: "Wind happens because warm air rises and colder, denser air swoops in to take its place. That moving loop of air is a convection current."
+    },
+    {
+      question: "Low pressure usually means cloudy skies, rain, and ______ if temperatures are cold enough.",
+      options: ["snow", "sunshine", "a heat wave", "clear skies"],
+      correct: 0,
+      explanation: "Low pressure (L) has warm, wet air. It usually means cloudy skies and rain, and snow if it's cold enough."
+    },
+    {
+      question: "In the class diagram, rising air was labeled with one pressure letter and sinking air with another. Which is right?",
+      options: [
+        "Rising air: L and WET. Sinking air: H and DRY.",
+        "Rising air: H and DRY. Sinking air: L and WET.",
+        "Rising air: H and WET. Sinking air: L and DRY.",
+        "Both were labeled H"
+      ],
+      correct: 0,
+      explanation: "Warm, wet air rises at low pressure (L), where clouds and rain form. Cold, dense air sinks at high pressure (H), where it's dry and sunny."
     }
   ],
 
@@ -520,6 +596,12 @@ export const chapter = {
       label: "Fronts, H & L, wind and map directions",
       remember: "A front is the boundary between two air masses. Cold = blue triangles, warm = red bumps, stationary = bumps one side, triangles the other (neither air mass can push the other), occluded = purple, both on the same side. The triangles or bumps point the way the front moves. Wind = air moving from high to low pressure. Rain and thunderstorms are often near the L. On a U.S. map: N up, S down, E right (Atlantic), W left (Pacific).",
       workedExample: "Blue triangles pointing east → cold front moving east → cities to the east get rain next\nWarm front Nebraska → Oklahoma → bumps point south\nRain goes around the L"
+    },
+    {
+      key: "atmo-review-front-weather",
+      label: "What each front brings",
+      remember: "Cold front: likely rain, perhaps a storm; colder temperatures behind it. Warm front: light showers, then warmer temperatures. Stationary front: the air masses battle and don't move; probably some precipitation along the front line. Cumulonimbus = storm clouds (like Arizona monsoon storms). Wind: warm air rises and colder, denser air swoops in, which is a convection current.",
+      workedExample: "Cold front just passed → colder temperatures\nWarm front coming → light showers, then warmer\nWarm air rises + cold air swoops in → wind (convection current)"
     }
   ]
 };

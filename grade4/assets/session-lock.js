@@ -25,7 +25,7 @@
      The token is included in every write. Server checks ownership.
    ========================================================== */
 
-import { FAMILY_ID, SUPABASE_URL, SUPABASE_KEY } from "./supabase-config.js";
+import { FAMILY_ID, SUPABASE_URL, SUPABASE_KEY, localDate } from "./supabase-config.js";
 
 /* ==========================================================
    Device token (per browser tab, persists across reloads of
@@ -175,7 +175,7 @@ export async function submitAttempt(
  * claiming). Returns null if none exists for today.
  */
 export async function getLock(subject, chapter, type) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDate();
   const path =
     `quiz_locks?family_id=eq.${encodeURIComponent(FAMILY_ID)}` +
     `&subject=eq.${encodeURIComponent(subject)}` +

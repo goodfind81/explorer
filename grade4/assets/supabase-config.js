@@ -16,6 +16,14 @@ export { SUPABASE_URL, SUPABASE_KEY };
 export let FAMILY_ID = null;
 export function setFamilyId(id) { FAMILY_ID = id; }
 
+/* The calendar date (YYYY-MM-DD) in the browser's own time zone, for a
+   timestamp or for now. "Today" must be local: a UTC date rolls over to
+   tomorrow at 5 PM in Arizona. */
+export function localDate(when = new Date()) {
+  const d = new Date(when);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 /* localStorage keys */
 export const LS_KEYS = {
   familyCode: "explorer_familyCode",

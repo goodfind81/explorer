@@ -19,6 +19,7 @@
 import { QuizEngine } from "./quiz-engine.js";
 import { Storage } from "./storage.js";
 import { getLock } from "./session-lock.js";
+import { localDate } from "./supabase-config.js";
 import { getSession, isParent } from "./auth.js";
 
 const QUICK_CHECK_UNLOCK_THRESHOLD = 80; // % needed on Quick Check to unlock Chapter Quiz
@@ -215,7 +216,7 @@ export function renderStudyGuideSection(container, ctx) {
  */
 async function recordStudyView(subject, chapter, seconds) {
   if (isParent(getSession())) return;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDate();
   const id = `study-${subject.id}-${chapter.id}-${today}`;
   try {
     let duration = seconds;

@@ -2205,3 +2205,50 @@ export function estimateDecimalQuotient(opts = {}) {
   const choices = shuffleArray([answer, ...wrong.map(w => `About ${formatNumber(w)}`)]);
   return { question: base, options: choices, correct: choices.indexOf(answer), explanation };
 }
+
+const DECIMAL_SHARE_STORIES = [
+  (a, b) => `A ribbon is ${a} meters long. It is cut into ${b} equal pieces. How long is each piece, in meters?`,
+  (a, b) => `${b} friends share ${a} pounds of trail mix equally. How many pounds does each friend get?`,
+  (a, b) => `A runner ran ${a} miles in ${b} days, the same distance each day. How many miles did she run each day?`,
+  (a, b) => `${a} liters of juice are poured equally into ${b} pitchers. How many liters are in each pitcher?`
+];
+
+/**
+ * Divide a decimal by a whole number (Lesson 6-3 and the 12/9 homework).
+ * Mostly 1-digit divisors (6.36 ÷ 3); sometimes 2-digit ones like the
+ * homework (11.242 ÷ 22). The quotient is built first, so it always ends
+ * (at most 3 decimal places). Sometimes the dividend needs zeros written
+ * at the end (9.4 ÷ 4 → 9.40 ÷ 4 = 2.35). Scaled integers, no float noise.
+ */
+export function divideDecimalByWhole(opts = {}) {
+  const mc = opts.multipleChoice !== false;
+  const twoDigit = Math.random() < 0.3;
+  let w, qn, qd, dn, dd;
+  do {
+    w = twoDigit ? randInt(11, 99) : randInt(2, 9);
+    qd = twoDigit ? pick([2, 3, 3]) : pick([1, 2, 2, 3]);
+    const scale = Math.pow(10, qd);
+    const maxQ = Math.floor((100 * scale - 1) / w);    // dividend stays under 100
+    qn = randInt(Math.max(2, Math.floor(scale / 50)), maxQ);
+    [dn, dd] = shiftScaled(qn * w, qd, 0);
+  } while (qn % 10 === 0 || dd === 0);
+
+  const dividend = formatScaled(dn, dd);
+  const quotient = formatScaled(qn, qd);
+  const padded = qd > dd ? dividend + "0".repeat(qd - dd) : dividend;
+  const zeroNote = qd > dd
+    ? `You run out of digits, so write ${qd - dd === 1 ? "a zero" : "zeros"} at the end: ${dividend} = ${padded}. `
+    : "";
+  const explanation =
+    zeroNote +
+    `Divide as whole numbers: ${formatNumber(qn * w)} ÷ ${w} = ${formatNumber(qn)}. ` +
+    `${padded} has ${qd} decimal place${qd > 1 ? "s" : ""}, so the quotient has ${qd} too: ${quotient}. ` +
+    `Check by multiplying: ${quotient} × ${w} = ${dividend}.`;
+
+  const question = !twoDigit && Math.random() < 0.3
+    ? pick(DECIMAL_SHARE_STORIES)(dividend, w)
+    : `Find ${dividend} ÷ ${w}.`;
+  if (!mc) return { question, answer: quotient, explanation };
+  const { options, correct } = decimalProductChoices(qn, qd);
+  return { question, options, correct, explanation };
+}

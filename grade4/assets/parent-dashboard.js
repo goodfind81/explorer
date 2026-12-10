@@ -15,6 +15,7 @@
    ========================================================== */
 
 import { Storage } from "./storage.js";
+import { localDate } from "./supabase-config.js";
 import { setCurrentSkill } from "./skill-tracker.js";
 import { getSession, isParent, renderRoleIndicator } from "./auth.js";
 import {
@@ -654,7 +655,7 @@ function wireDashboardActions(headerCard, mainEl, subjects) {
       const blob = new Blob([json], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      const dateStr = new Date().toISOString().slice(0, 10);
+      const dateStr = localDate();
       a.href = url;
       a.download = `explorer-data-${dateStr}.json`;
       a.click();
@@ -1042,7 +1043,7 @@ async function performReset(card, target) {
 
   try {
     const { supaDelete, FAMILY_ID } = await import("./supabase-config.js");
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDate();
     const fam = `family_id=eq.${encodeURIComponent(FAMILY_ID)}`;
     const dateStr = `date=eq.${today}`;
 

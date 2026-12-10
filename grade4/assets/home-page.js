@@ -9,6 +9,7 @@
    ========================================================== */
 
 import { Storage } from "./storage.js";
+import { localDate } from "./supabase-config.js";
 import { getCurrentSkill } from "./skill-tracker.js";
 import {
   getBalance,
@@ -68,9 +69,9 @@ async function getLastFiveHomeworkScores(subjectId) {
 
 async function getPointsTodayForSubject(subjectId) {
   const ledger = await getRecentLedger(50);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDate();
   return ledger
-    .filter(r => r.subject === subjectId && r.timestamp.slice(0, 10) === today && r.points > 0)
+    .filter(r => r.subject === subjectId && localDate(r.timestamp) === today && r.points > 0)
     .reduce((s, r) => s + r.points, 0);
 }
 

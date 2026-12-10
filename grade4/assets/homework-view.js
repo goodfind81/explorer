@@ -15,6 +15,7 @@
 
 import * as Generators from "./question-generators.js";
 import { Storage } from "./storage.js";
+import { localDate } from "./supabase-config.js";
 import {
   getCurrentSkill,
   recordHomeworkAttempt
@@ -103,12 +104,12 @@ export async function renderHomeworkView(container, config) {
 async function getAttemptsTodayForSkill(subjectId, skillKey) {
   try {
     const all = await Storage.getAllAttempts();
-    const todayISO = new Date().toISOString().slice(0, 10);
+    const todayISO = localDate();
     return all.filter(a =>
       a.type === "homework" &&
       a.subject === subjectId &&
       a.skillKey === skillKey &&
-      a.timestamp.slice(0, 10) === todayISO
+      localDate(a.timestamp) === todayISO
     ).length;
   } catch (err) {
     return 0;
@@ -340,7 +341,7 @@ async function checkAnswers(container, state) {
   try {
     const streak = await getCurrentStreak();
     if (streak >= 2) {
-      streakResult = await maybeAwardStreak(new Date().toISOString().slice(0, 10), streak);
+      streakResult = await maybeAwardStreak(localDate(), streak);
     }
   } catch (err) {
     console.warn("Streak bonus failed:", err);
@@ -370,12 +371,12 @@ async function checkAnswers(container, state) {
 
 async function awardPointsIfBest(subject, skillKey, attempt, context) {
   const all = await Storage.getAllAttempts();
-  const todayISO = new Date().toISOString().slice(0, 10);
+  const todayISO = localDate();
   const previousToday = all.filter(a =>
     a.type === "homework" &&
     a.subject === subject.id &&
     a.skillKey === skillKey &&
-    a.timestamp.slice(0, 10) === todayISO &&
+    localDate(a.timestamp) === todayISO &&
     a.id !== attempt.id
   );
 
