@@ -2222,7 +2222,8 @@ const DECIMAL_SHARE_STORIES = [
  */
 export function divideDecimalByWhole(opts = {}) {
   const mc = opts.multipleChoice !== false;
-  const twoDigit = Math.random() < 0.3;
+  // opts.oneDigit: only 1-digit divisors (Topic 6 quiz review).
+  const twoDigit = !opts.oneDigit && Math.random() < 0.3;
   let w, qn, qd, dn, dd;
   do {
     w = twoDigit ? randInt(11, 99) : randInt(2, 9);
