@@ -28,5 +28,6 @@ import { chapter as ch23 } from "./chapter-23-climate-zones.js";
 import { chapter as ch24 } from "./chapter-24-fronts-weather-maps.js";
 import { chapter as ch25 } from "./chapter-25-atmosphere-review.js";
 import { chapter as ch26 } from "./chapter-26-greenhouse-effect.js";
+import { chapter as ch27 } from "./chapter-27-matter-mixtures.js";
 
-export const chapters = [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15, ch16, ch17, ch18, ch19, ch20, ch21, ch22, ch23, ch24, ch25, ch26];
+export const chapters = [ch1, ch2, ch3, ch4, ch5, ch6, ch7, ch8, ch9, ch10, ch11, ch12, ch13, ch14, ch15, ch16, ch17, ch18, ch19, ch20, ch21, ch22, ch23, ch24, ch25, ch26, ch27];
